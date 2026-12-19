@@ -1,0 +1,8 @@
+{
+  "name": "planora-backup",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": { "backup": "node backup.mjs" },
+  "dependencies": { "@azure/storage-blob": "^12.26.0" }
+}

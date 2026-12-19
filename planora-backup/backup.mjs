@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Daily full backup of Planora (Base44 app) data to Azure Blob Storage.
+// It never deletes anything: not in Planora (read-only API calls) and not in storage.
 //
 // Layout in the container:
 //   daily/YYYY-MM-DD/entities/<Entity>.ndjson.gz   one JSON record per line
@@ -14,8 +15,6 @@
 //   AZURE_STORAGE_CONTAINER           default "planora-backups" (connection string only)
 //   PLANORA_BASE_URL                  default https://planora.hoptonanalytics.com
 //   PLANORA_APP_ID                    default 697e724486d7ecca653ca5a7
-//   RETAIN_DAILY_DAYS                 default 35
-//   RETAIN_MONTHLY_MONTHS             default 0 (= keep monthly backups forever)
 //   BACKUP_FILES                      default "true": also copy uploaded files
 //   SHRINK_ALERT_PCT                  default 20: fail if a table loses more than this %
 //
@@ -23,7 +22,7 @@
 
 import { gzipSync, gunzipSync } from "node:zlib";
 import { createHash } from "node:crypto";
-import { readFileSync, mkdirSync, writeFileSync, existsSync, readdirSync, rmSync } from "node:fs";
+import { readFileSync, mkdirSync, writeFileSync, existsSync, readdirSync } from "node:fs";
 import { dirname, join, extname } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -33,8 +32,6 @@ const BASE = (env.PLANORA_BASE_URL || "https://planora.hoptonanalytics.com").rep
 const APP_ID = env.PLANORA_APP_ID || "697e724486d7ecca653ca5a7";
 const API = `${BASE}/api/apps/${APP_ID}`;
 const API_KEY = env.PLANORA_API_KEY;
-const RETAIN_DAILY = Number(env.RETAIN_DAILY_DAYS || 35);
-const RETAIN_MONTHLY = Number(env.RETAIN_MONTHLY_MONTHS || 0);
 const BACKUP_FILES = (env.BACKUP_FILES || "true") !== "false";
 const SHRINK_PCT = Number(env.SHRINK_ALERT_PCT || 20);
 const PAGE = 500;
@@ -62,7 +59,6 @@ async function openStore() {
             const f = join(d, e.name); e.isDirectory() ? walk(f) : out.push(f.slice(localDir.length + 1)); } };
         walk(p(prefix)); return out;
       },
-      async del(key) { rmSync(p(key), { force: true }); },
     };
   }
   const { BlobServiceClient, ContainerClient } = await import("@azure/storage-blob");
@@ -87,7 +83,6 @@ async function openStore() {
     },
     async exists(key) { return container.getBlockBlobClient(key).exists(); },
     async list(prefix) { const out = []; for await (const b of container.listBlobsFlat({ prefix })) out.push(b.name); return out; },
-    async del(key) { await container.getBlockBlobClient(key).deleteIfExists(); },
   };
 }
 
@@ -186,14 +181,6 @@ async function previousManifest(store, today) {
   return null;
 }
 
-async function prune(store, prefix, keepFrom) {
-  // keepFrom: smallest date-folder name to keep (e.g. "2026-11-14" or "2025-12")
-  const keys = await store.list(prefix);
-  const old = keys.filter((k) => k.slice(prefix.length).split("/")[0] < keepFrom);
-  for (const k of old) await store.del(k);
-  if (old.length) log(`pruned ${old.length} old objects under ${prefix}`);
-}
-
 // ---------------------------------------------------------------- main
 
 async function main() {
@@ -268,14 +255,6 @@ async function main() {
   if (problems.length === 0 && !(await store.exists(`monthly/${month}/manifest.json`))) {
     for (const k of await store.list(`daily/${today}/`)) await store.put(`monthly/${month}/` + k.slice(`daily/${today}/`.length), await store.get(k));
     log(`saved monthly/${month}`);
-  }
-
-  // Retention.
-  const cutoff = new Date(started); cutoff.setUTCDate(cutoff.getUTCDate() - RETAIN_DAILY);
-  if (RETAIN_DAILY > 0 && problems.length === 0) await prune(store, "daily/", cutoff.toISOString().slice(0, 10));
-  if (RETAIN_MONTHLY > 0 && problems.length === 0) {
-    const m = new Date(Date.UTC(started.getUTCFullYear(), started.getUTCMonth() - RETAIN_MONTHLY, 1));
-    await prune(store, "monthly/", m.toISOString().slice(0, 7));
   }
 
   for (const n of notes) log("note:", n);

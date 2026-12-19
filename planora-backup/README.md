@@ -14,9 +14,10 @@ monthly/2026-12/...                          first good backup of each month
 files/<hash>.<ext>                           uploaded files, each stored once
 ```
 
-Retention: daily backups are kept for 35 days and monthly backups forever. Set
-`RETAIN_DAILY_DAYS` and `RETAIN_MONTHLY_MONTHS` in the workflow to change this. Old backups are
-never deleted on a day the backup has a problem.
+**Nothing is ever deleted.** The job only reads from Planora and never deletes anything in
+storage: every daily and monthly backup is kept. Each backup is compressed, so storage costs
+grow slowly (likely pennies a month). If you want to trim old backups later, that's a separate
+decision for you to make in Azure.
 
 ## Safety checks (the run fails and GitHub emails you if any of these happen)
 
@@ -25,7 +26,7 @@ never deleted on a day the backup has a problem.
 - Any table can't be read.
 - The backup has no rows at all.
 - A table with 10 or more rows has lost more than 20% of them since the last good backup. This
-  catches mass deletions. The backup is still saved, but old backups aren't pruned.
+  catches mass deletions. The backup is still saved.
 
 The table list is in `entities.json` (261 tables). Each run also checks the Planora web app
 for tables that aren't on that list yet, and backs those up too.
@@ -36,6 +37,8 @@ for tables that aren't on that list yet, and backs those up too.
    - Create a Storage account: UK South, Standard, *geo-redundant (GRS)*.
    - Under *Data protection*, turn on soft delete for blobs and containers (e.g. 30 days) and
      blob versioning. This means an accidental or malicious delete can be undone.
+   - Optional, for the strongest protection: add an immutability (WORM) policy to the
+     container, so no one can delete or alter a backup for a fixed period.
    - Under *Security + networking → Access keys*, copy a **Connection string**.
 2. **Planora API key**: in the Base44 editor for Planora, open the app's API settings and copy
    the API key.
@@ -45,7 +48,8 @@ for tables that aren't on that list yet, and backs those up too.
    - `AZURE_STORAGE_CONNECTION_STRING`
 
    (Alternatively, instead of the connection string, add `AZURE_STORAGE_CONTAINER_SAS_URL`: a
-   SAS URL for an existing container, with read, add, create, write, delete and list permissions.)
+   SAS URL for an existing container, with read, add, create, write and list permissions. Leave
+   out delete: the job never needs it.)
 4. Merge this into the repository's default branch, because GitHub only runs scheduled jobs from
    there. Then open *Actions → Planora daily backup → Run workflow* to run the first backup now.
 

@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Easy bingo</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23c2185b'/%3E%3Ccircle cx='16' cy='16' r='8' fill='white'/%3E%3C/svg%3E">
+<style>
+:root{--ink:#221436;--sun:#ffd23f;--dab:#c2185b;--go:#4a1d96;--line:#8b7fa0;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;background:var(--sun);color:var(--ink);font:700 20px/1.4 Verdana,"DejaVu Sans",Arial,sans-serif;touch-action:manipulation}
+main{max-width:560px;margin:0 auto;padding:14px 14px 40px}
+h1{font-size:46px;line-height:1.1;margin:12px 0 18px;text-align:center}
+h2{font-size:26px;line-height:1.2;margin:0 0 12px}
+p{margin:0 0 14px}
+label{display:block;margin-bottom:6px}
+input,button,select{font:inherit;color:inherit;width:100%;min-height:62px;border-radius:14px}
+input,select{border:3px solid var(--ink);background:#fff;padding:8px 14px;margin-bottom:16px;font-size:26px}
+select{font-size:20px}
+button{border:3px solid var(--ink);background:#fff;padding:10px 16px;cursor:pointer;margin-bottom:12px}
+button.big{background:var(--go);border-color:var(--go);color:#fff;font-size:26px;min-height:76px}
+button:disabled{opacity:.55}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:5px solid #0b62d6;outline-offset:3px}
+.panel{background:#fff;border-radius:20px;padding:20px;margin-bottom:16px}
+.code{font-size:64px;line-height:1.1;text-align:center;letter-spacing:.08em;margin-bottom:12px}
+ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+li{background:var(--sun);border-radius:99px;padding:4px 16px;overflow-wrap:anywhere}
+li.away{background:#e6e2ec}
+#error,#net{background:#8c1010;color:#fff;border-radius:14px;padding:12px 16px;margin-bottom:12px}
+#call{display:flex;align-items:center;gap:16px;margin-bottom:10px}
+#ball{flex:none;width:122px;height:122px;border-radius:50%;background:radial-gradient(circle at 50% 50%,#fff 0 56%,var(--dab) 57%);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+#ball b{font-size:22px}#ball span{font-size:42px}
+#ball.pop{animation:pop .5s}
+@keyframes pop{from{transform:scale(.5)}60%{transform:scale(1.1)}}
+#hint{font-size:20px;line-height:1.3;margin:0}
+#before{font-size:17px;margin:6px 0 0}
+#card{background:#fff;border-radius:18px;padding:8px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:12px}
+#card div{text-align:center;font-size:26px;line-height:1.3;color:var(--dab)}
+#card button{aspect-ratio:1;width:100%;min-height:0;margin:0;padding:0;border:2px solid var(--line);border-radius:12px;font-size:clamp(26px,8vw,38px);line-height:1}
+#card button.ready{background:var(--sun);border:5px solid var(--ink);animation:glow 1.2s infinite alternate}
+@keyframes glow{to{background:#fff3b8}}
+#card button.done{background:radial-gradient(circle,var(--dab) 0 66%,#fff 67%);color:#fff}
+#card button.free{font-size:clamp(14px,4vw,20px)}
+#bingo{background:var(--dab);border-color:var(--dab);color:#fff;font-size:44px;min-height:96px}
+#still{font-size:18px}
+details{background:#fff;border-radius:14px;margin-top:4px;padding:0 16px}
+summary{min-height:58px;line-height:58px;cursor:pointer}
+#win{position:fixed;inset:0;background:var(--dab);color:#fff;display:flex;overflow:auto;padding:20px}
+#win>div{margin:auto;max-width:520px;width:100%;text-align:center}
+#win h2{font-size:clamp(38px,11vw,60px);overflow-wrap:anywhere}
+#win button{color:var(--ink);border-color:#fff}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <div id="net" role="status" hidden>Connecting again. Please wait…</div>
+  <div id="error" role="alert" hidden></div>
+
+  <section id="home" hidden>
+    <h1>Bingo</h1>
+    <form class="panel" id="joinForm">
+      <label for="name">Your name</label>
+      <input id="name" maxlength="16" autocomplete="given-name" autocapitalize="words">
+      <div id="codeBox">
+        <label for="code">Game number</label>
+        <input id="code" inputmode="numeric" maxlength="4" autocomplete="off">
+      </div>
+      <button class="big" id="join">Join the game</button>
+    </form>
+    <div class="panel" id="newBox">
+      <h2>Or start a new game</h2>
+      <p>You will be the caller, and you get a card too.</p>
+      <button id="create" type="button">Start a new game</button>
+    </div>
+  </section>
+
+  <section id="lobby" hidden>
+    <h1 id="hello"></h1>
+    <div class="panel" id="invite">
+      <h2>Invite people</h2>
+      <p>Send them the link, or tell them this game number:</p>
+      <div class="code" id="showCode"></div>
+      <button id="share">Send the link</button>
+      <input id="link" readonly aria-label="Game link" hidden>
+    </div>
+    <div class="panel"><h2>Who is here</h2><ul id="who"></ul></div>
+    <div id="hostLobby">
+      <div class="panel">
+        <label for="pattern">To win you need</label>
+        <select id="pattern"><option value="line">One line of five</option><option value="full">The whole card</option></select>
+        <label for="speed">Calling the numbers</label>
+        <select id="speed" class="speed"></select>
+      </div>
+      <button class="big" id="start">Everyone is here. Start!</button>
+    </div>
+    <p class="panel" id="waitLobby"></p>
+  </section>
+
+  <section id="play" hidden>
+    <div id="call">
+      <div id="ball" aria-hidden="true"><b></b><span></span></div>
+      <div><p id="hint" role="status"></p><p id="before"></p></div>
+    </div>
+    <button id="bingo" hidden>BINGO!</button>
+    <div id="hostPlay">
+      <button class="big" id="next">Next number</button>
+      <p id="still"></p>
+    </div>
+    <div id="card"></div>
+    <button id="sound"></button>
+    <button id="auto"></button>
+    <details>
+      <summary>More</summary>
+      <div id="speedBox"><label for="speed2">Calling the numbers</label><select id="speed2" class="speed"></select></div>
+      <p>Game number: <span id="code2"></span></p>
+      <button id="leave">Leave this game</button>
+    </details>
+  </section>
+  <button id="takeover" hidden></button>
+</main>
+
+<div id="win" role="dialog" aria-modal="true" aria-labelledby="winner" hidden><div>
+  <h2 id="winner"></h2>
+  <p id="winWait"></p>
+  <button id="again">Play again with new cards</button>
+  <button id="cont">Keep going for the whole card</button>
+</div></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const show = (id, on) => { if ($(id).hidden === !!on) $(id).hidden = !on; };
+const text = (id, t) => { if ($(id).textContent !== t) $(id).textContent = t; };
+const store = {
+  get(k) { try { return localStorage.getItem('bingo-' + k); } catch { return null; } },
+  set(k, v) { try { v === null ? localStorage.removeItem('bingo-' + k) : localStorage.setItem('bingo-' + k, v); } catch {} },
+};
+const LETTERS = 'BINGO';
+const letter = n => LETTERS[Math.floor((n - 1) / 15)];
+
+let code = null, id = null, s = null;
+let marks = new Set(), round = -1, spoken = 0, busy = false, errTimer;
+let auto = store.get('auto') === '1';
+let sound = null; // set on joining: on for the caller, off for others unless they chose
+
+document.querySelectorAll('.speed').forEach(el => {
+  for (const [v, t] of [[0, 'I tap for each number'], [30, 'By itself, very slow'], [20, 'By itself, slow'], [15, 'By itself, medium'], [10, 'By itself, quick']])
+    el.add(new Option(t, v));
+  el.onchange = () => act({ type: 'speed', value: +el.value });
+});
+for (const l of LETTERS) { const d = document.createElement('div'); d.textContent = l; $('card').append(d); }
+const squares = Array.from({ length: 25 }, (_, i) => {
+  const b = document.createElement('button');
+  b.onclick = () => tap(i);
+  $('card').append(b);
+  return b;
+});
+
+function fail(msg) {
+  text('error', msg); show('error', true);
+  $('error').scrollIntoView({ block: 'nearest' });
+  clearTimeout(errTimer); errTimer = setTimeout(() => show('error', false), 7000);
+}
+
+async function api(route, body) {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 10000);
+  let r, o;
+  try {
+    r = await fetch('/api/' + route, { method: 'POST', body: JSON.stringify(body), signal: ctl.signal });
+    o = await r.json();
+  } catch { show('net', true); throw { net: true }; }
+  finally { clearTimeout(t); }
+  show('net', false);
+  if (!r.ok) throw { msg: o.error, gone: o.gone };
+  return o;
+}
+
+function goHome(msg) {
+  if (code) store.set('id-' + code, null);
+  code = id = s = null; round = -1;
+  store.set('last', null);
+  history.replaceState(null, '', '/');
+  home();
+  if (msg) fail(msg);
+}
+
+function home() {
+  const linked = new URLSearchParams(location.search).get('g');
+  $('name').value = $('name').value || store.get('name') || '';
+  if (linked) $('code').value = linked;
+  // Opened from an invitation: ask for a name and nothing else.
+  show('codeBox', !linked); show('newBox', !linked);
+  for (const x of ['lobby', 'play', 'win', 'takeover']) show(x, false);
+  show('home', true);
+}
+
+async function enter(route) {
+  const name = $('name').value.trim();
+  if (!name) { fail('Please type your name first.'); $('name').focus(); return; }
+  if (route === 'join' && !/^\d{4}$/.test($('code').value.trim())) { show('codeBox', true); show('newBox', true); fail('Please type the 4-digit game number.'); return; }
+  if (busy) return;
+  busy = true; unlockVoice();
+  try {
+    const o = await api(route, { name, code: $('code').value.trim() });
+    id = o.id; code = o.state.code;
+    store.set('name', name); store.set('id-' + code, id); store.set('last', code);
+    history.replaceState(null, '', '/?g=' + code);
+    s = null; apply(o.state); keepAwake();
+  } catch (e) {
+    if (e.gone) { show('codeBox', true); show('newBox', true); }
+    fail(e.msg || 'No connection. Please try again.');
+  }
+  busy = false;
+}
+
+async function act(a) {
+  const c = code;
+  try { const o = await api('act', { ...a, code, id }); if (c === code) apply(o.state); return true; }
+  catch (e) {
+    if (c !== code) return;
+    if (e.gone) goHome('That game has ended.');
+    else if (e.msg) fail(e.msg);
+    return false;
+  }
+}
+
+async function poll() {
+  const c = code;
+  if (c) {
+    try { const o = await api('state', { code, id }); if (c === code) apply(o.state); }
+    catch (e) { if (c === code && !e.net && e.msg && !/went wrong/.test(e.msg)) goHome('That game has ended.'); }
+  }
+  setTimeout(poll, 1200);
+}
+
+function mark(n) {
+  if (marks.has(n)) return;
+  marks.add(n);
+  const r = round;
+  act({ type: 'mark', n, round: r }).then(ok => { if (!ok && r === round) { marks.delete(n); draw(); } });
+}
+
+function tap(i) {
+  const n = s.me.card[i];
+  if (!n || marks.has(n)) return;
+  if (!s.called.includes(n)) { text('hint', `${n} has not been called yet.`); return; }
+  mark(n); draw();
+}
+
+const LINES = [[0, 6, 12, 18, 24], [4, 8, 12, 16, 20]];
+for (let i = 0; i < 5; i++) LINES.push([0, 1, 2, 3, 4].map(c => i * 5 + c), [0, 1, 2, 3, 4].map(r => r * 5 + i));
+function complete() {
+  const ok = i => i === 12 || marks.has(s.me.card[i]);
+  return s.pattern === 'full' ? s.me.card.every((_, i) => ok(i)) : LINES.some(l => l.every(ok));
+}
+
+function apply(n) {
+  if (s && n.v < s.v) return; // an old reply that arrived late
+  const first = !s;
+  s = n;
+  if (s.round !== round) { round = s.round; marks = new Set(); spoken = first ? s.called.length : 0; }
+  s.me.marks.forEach(x => marks.add(x));
+  if (sound === null) { const v = store.get('sound'); sound = v ? v === '1' : s.isHost; }
+  if (auto && s.phase === 'playing') s.called.filter(x => s.me.card.includes(x)).forEach(mark);
+  if (s.called.length > spoken) {
+    spoken = s.called.length;
+    const c = s.called[spoken - 1];
+    say(`${letter(c)}. ${c}`);
+    $('ball').classList.remove('pop'); void $('ball').offsetWidth; $('ball').classList.add('pop');
+  }
+  draw();
+}
+
+const names = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+
+function draw() {
+  if (!s) return;
+  const lobby = s.phase === 'lobby', won = s.phase === 'won', here = s.players.filter(p => !p.away);
+  show('home', false); show('lobby', lobby); show('play', !lobby);
+  show('takeover', s.hostAway && !s.isHost);
+  text('takeover', `${s.host} has gone. Tap here to be the caller`);
+  document.querySelectorAll('.speed').forEach(el => { if (document.activeElement !== el) el.value = s.speed; });
+
+  if (lobby) {
+    text('hello', `Hello ${s.me.name}`);
+    text('showCode', s.code);
+    show('invite', s.isHost); show('hostLobby', s.isHost); show('waitLobby', !s.isHost);
+    text('waitLobby', `You are in! Nothing to do yet. ${s.host} will start the game.`);
+    if (document.activeElement !== $('pattern')) $('pattern').value = s.pattern;
+    const key = JSON.stringify(s.players.map(p => [p.name, p.away]));
+    if ($('who').dataset.key !== key) {
+      $('who').dataset.key = key;
+      $('who').replaceChildren(...s.players.map(p => {
+        const li = document.createElement('li');
+        li.textContent = p.name + (p.away ? ' (away)' : ''); li.className = p.away ? 'away' : '';
+        return li;
+      }));
+    }
+    show('win', false);
+    return;
+  }
+
+  const c = s.called[s.called.length - 1];
+  text2($('ball').children[0], c ? letter(c) : ''); text2($('ball').children[1], c ? String(c) : '…');
+  const ready = s.me.card.filter(x => x && s.called.includes(x) && !marks.has(x));
+  const bingo = s.phase === 'playing' && complete();
+  text('hint', bingo ? 'You have it! Tap BINGO!'
+    : !c ? (s.isHost && !s.speed ? 'Tap “Next number” to begin.' : 'The first number is coming.')
+    : ready.length ? `Tap ${names(ready.map(String))} on your card.`
+    : s.me.card.includes(c) ? 'Well done! Wait for the next number.'
+    : `${c} is not on your card. Wait for the next number.`);
+  const before = s.called.slice(-5, -1).reverse();
+  text('before', before.length ? 'Before: ' + before.join(', ') : s.pattern === 'full' ? 'Fill the whole card to win.' : 'Get five in a line to win.');
+
+  squares.forEach((b, i) => {
+    const n = s.me.card[i], done = !n || marks.has(n), hit = !done && s.called.includes(n);
+    text2(b, n ? String(n) : 'FREE');
+    const cls = (n ? '' : 'free ') + (done ? 'done' : hit ? 'ready' : '');
+    if (b.className !== cls) b.className = cls;
+    b.setAttribute('aria-label', n ? `${letter(n)} ${n}${done ? ', marked' : hit ? ', called, tap to mark' : ''}` : 'Free square');
+  });
+
+  show('bingo', bingo);
+  show('hostPlay', s.isHost && !s.speed); show('speedBox', s.isHost);
+  const slow = here.filter(p => p.looking && p.name !== s.me.name).map(p => p.name);
+  text('still', !c ? '' : slow.length ? `Still looking: ${names(slow)}` : 'Everyone else is ready.');
+  text('sound', sound ? 'Voice is on. Tap to turn off' : 'Tap to hear the numbers');
+  text('auto', auto ? 'Marking for you. Tap to stop' : 'Mark my numbers for me');
+  text('code2', s.code);
+
+  if (won && $('win').hidden) {
+    const mine = s.winners.includes(s.me.name);
+    say(mine ? 'Bingo! You won!' : `Bingo! ${names(s.winners)} won.`);
+  }
+  if (won) {
+    const list = s.winners.map(w => w === s.me.name ? 'You' : w);
+    text('winner', list.length === 1 && list[0] === 'You' ? 'BINGO! You won!' : `BINGO! ${names(list)} won!`);
+    text('winWait', s.isHost ? '' : `${s.host} will start the next game.`);
+    show('again', s.isHost); show('cont', s.isHost && s.pattern === 'line');
+  }
+  show('win', won && !s.hostAway || won && s.isHost);
+}
+function text2(el, t) { if (el.textContent !== t) el.textContent = t; }
+
+// Phones only allow speech after a tap, so the first tap says something silent.
+let unlocked = false;
+function unlockVoice() {
+  if (unlocked || !window.speechSynthesis) return;
+  unlocked = true;
+  const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u);
+}
+function say(t) {
+  if (!sound || !window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(t); u.rate = .8; speechSynthesis.speak(u);
+}
+let lock = null;
+async function keepAwake() {
+  try { if (code && navigator.wakeLock && (!lock || lock.released)) lock = await navigator.wakeLock.request('screen'); } catch {}
+}
+document.addEventListener('click', () => { unlockVoice(); keepAwake(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) keepAwake(); });
+
+$('joinForm').onsubmit = e => { e.preventDefault(); enter('join'); };
+$('create').onclick = () => enter('new');
+$('pattern').onchange = e => act({ type: 'pattern', value: e.target.value });
+$('start').onclick = $('again').onclick = () => act({ type: 'start', round: s.round });
+$('cont').onclick = () => act({ type: 'continue' });
+$('bingo').onclick = () => act({ type: 'bingo', round: s.round });
+$('takeover').onclick = () => act({ type: 'takeover' });
+$('next').onclick = async () => {
+  $('next').disabled = true;
+  await act({ type: 'next', count: s.called.length });
+  setTimeout(() => { $('next').disabled = false; }, 1500);
+};
+$('sound').onclick = () => {
+  sound = !sound; store.set('sound', sound ? '1' : '0');
+  if (sound) { const c = s.called[s.called.length - 1]; say(c ? `${letter(c)}. ${c}` : 'Voice is on.'); }
+  else if (window.speechSynthesis) speechSynthesis.cancel();
+  draw();
+};
+$('auto').onclick = () => { auto = !auto; store.set('auto', auto ? '1' : '0'); apply(s); };
+$('leave').onclick = e => {
+  const b = e.currentTarget;
+  if (!b.dataset.sure) {
+    b.dataset.sure = 1; b.textContent = 'Tap again to leave';
+    setTimeout(() => { delete b.dataset.sure; b.textContent = 'Leave this game'; }, 4000);
+  } else goHome();
+};
+$('share').onclick = async () => {
+  const url = location.origin + '/?g=' + code;
+  if (navigator.share) {
+    try { await navigator.share({ title: 'Bingo', text: 'Come and play bingo! Tap this link:', url }); return; }
+    catch (e) { if (e.name === 'AbortError') return; }
+  }
+  $('link').value = url; show('link', true); $('link').select();
+  try { await navigator.clipboard.writeText(url); text('share', 'Link copied. Paste it in a message'); }
+  catch { text('share', 'Copy the link below'); }
+};
+
+// Come back to the same card after a refresh or a closed browser.
+const linked = new URLSearchParams(location.search).get('g');
+const back = linked || store.get('last');
+if (back && store.get('id-' + back)) { code = back; id = store.get('id-' + back); history.replaceState(null, '', '/?g=' + back); }
+else home();
+poll();
+}
+</script>
+</body>
+</html>

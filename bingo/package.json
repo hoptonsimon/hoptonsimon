@@ -1,0 +1,9 @@
+{
+  "name": "easy-bingo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Simple bingo that a group can play together on their own phones, tablets or computers",
+  "main": "server.js",
+  "scripts": { "start": "node server.js", "test": "node --test" },
+  "engines": { "node": ">=18" }
+}

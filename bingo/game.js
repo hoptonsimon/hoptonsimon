@@ -1,0 +1,182 @@
+'use strict';
+// Bingo rules. No networking in here, so it is easy to test.
+const { randomInt, randomBytes } = require('crypto');
+
+const FREE = 12; // middle square
+const AWAY_MS = 20000;
+const HOST_AWAY_MS = 30000;
+const MAX_PLAYERS = 50;
+const SPEEDS = [0, 10, 15, 20, 30]; // seconds between numbers; 0 = the caller taps
+
+const LINES = [];
+for (let i = 0; i < 5; i++) {
+  LINES.push([0, 1, 2, 3, 4].map(c => i * 5 + c));
+  LINES.push([0, 1, 2, 3, 4].map(r => r * 5 + i));
+}
+LINES.push([0, 6, 12, 18, 24], [4, 8, 12, 16, 20]);
+
+class GameError extends Error {}
+
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = randomInt(i + 1);
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// 25 squares, row by row. Columns hold 1-15, 16-30, 31-45, 46-60, 61-75.
+function makeCard() {
+  const cols = [0, 1, 2, 3, 4].map(c =>
+    shuffle(Array.from({ length: 15 }, (_, i) => c * 15 + i + 1)).slice(0, 5));
+  const card = [];
+  for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) card.push(cols[c][r]);
+  card[FREE] = 0;
+  return card;
+}
+
+function hasWon(card, numbers, pattern) {
+  const got = new Set(numbers);
+  const ok = i => i === FREE || got.has(card[i]);
+  if (pattern === 'full') return card.every((_, i) => ok(i));
+  return LINES.some(l => l.every(ok));
+}
+
+const cleanName = n => String(n == null ? '' : n).replace(/\s+/g, ' ').trim().slice(0, 16);
+
+class Room {
+  constructor(code, now = Date.now()) {
+    Object.assign(this, {
+      code, v: 1, round: 0, phase: 'lobby', pattern: 'line', chosen: 'line', speed: 0,
+      called: [], bag: [], players: [], hostId: null, winners: [], nextAt: 0, usedAt: now,
+    });
+  }
+
+  player(id) {
+    const p = this.players.find(x => x.id === id);
+    if (!p) throw new GameError('Please join the game again.');
+    return p;
+  }
+
+  join(name, now = Date.now()) {
+    name = cleanName(name);
+    if (!name) throw new GameError('Please type your name.');
+    this.usedAt = now;
+    const same = this.players.find(p => p.name.toLowerCase() === name.toLowerCase());
+    if (same) {
+      // Same name and that person has dropped off: give them their card back.
+      if (now - same.seen > AWAY_MS) { same.seen = now; return same; }
+      throw new GameError(`Someone called ${same.name} is already playing. Please add your last initial.`);
+    }
+    if (this.players.length >= MAX_PLAYERS) throw new GameError('This game is full.');
+    const p = { id: randomBytes(12).toString('hex'), name, card: makeCard(), marks: [], seen: now };
+    // Someone arriving late should not win the moment they sit down.
+    for (let i = 0; i < 300 && hasWon(p.card, this.called, this.pattern); i++) p.card = makeCard();
+    this.players.push(p);
+    if (!this.hostId) this.hostId = p.id;
+    this.v++;
+    return p;
+  }
+
+  start(now) {
+    this.round++;
+    this.phase = 'playing';
+    this.pattern = this.chosen; // undo "keep going for the whole card"
+    this.called = [];
+    this.winners = [];
+    this.bag = shuffle(Array.from({ length: 75 }, (_, i) => i + 1));
+    for (const p of this.players) { p.card = makeCard(); p.marks = []; }
+    this.nextAt = now + 5000;
+  }
+
+  callNext(now) {
+    if (this.phase !== 'playing' || !this.bag.length) return;
+    this.called.push(this.bag.pop());
+    this.nextAt = now + this.speed * 1000;
+    this.v++;
+  }
+
+  tick(now = Date.now()) {
+    if (this.phase === 'playing' && this.speed && now >= this.nextAt) this.callNext(now);
+  }
+
+  act(id, a, now = Date.now()) {
+    const p = this.player(id);
+    p.seen = this.usedAt = now;
+    switch (a.type) {
+      case 'mark':
+        // "round" stops a slow tap from landing on the next game's card.
+        if (a.round === this.round && p.card.includes(a.n) && this.called.includes(a.n) && !p.marks.includes(a.n)) {
+          p.marks.push(a.n);
+        }
+        break;
+      case 'bingo': {
+        if (this.phase !== 'playing' || a.round !== this.round) break;
+        if (!hasWon(p.card, p.marks, this.pattern)) throw new GameError('Not quite yet. Keep going!');
+        // Anyone else who had it too shares the win, even if they were slower to tap.
+        const others = this.players.filter(x => x !== p && hasWon(x.card, this.called, this.pattern));
+        this.winners = [p, ...others].map(x => x.name);
+        this.phase = 'won';
+        break;
+      }
+      case 'takeover': {
+        const host = this.players.find(x => x.id === this.hostId);
+        if (host && now - host.seen <= HOST_AWAY_MS) throw new GameError(`${host.name} is still calling.`);
+        this.hostId = p.id;
+        break;
+      }
+      default:
+        if (p.id !== this.hostId) throw new GameError('Only the caller can do that.');
+        this.hostAct(a, now);
+    }
+    this.v++;
+  }
+
+  hostAct(a, now) {
+    switch (a.type) {
+      case 'start':
+        if (a.round === this.round) this.start(now);
+        break;
+      case 'next':
+        // "count" makes a double tap call one number, not two.
+        if (a.count === this.called.length) this.callNext(now);
+        break;
+      case 'continue':
+        if (this.phase === 'won' && this.pattern === 'line') {
+          this.pattern = 'full';
+          this.phase = 'playing';
+          this.winners = [];
+          this.nextAt = now + 5000;
+        }
+        break;
+      case 'pattern':
+        if (this.phase === 'playing') throw new GameError('Please finish this game first.');
+        if (['line', 'full'].includes(a.value)) this.pattern = this.chosen = a.value;
+        break;
+      case 'speed':
+        if (SPEEDS.includes(a.value)) { this.speed = a.value; this.nextAt = now + a.value * 1000; }
+        break;
+      default:
+        throw new GameError('Unknown action.');
+    }
+  }
+
+  view(id, now = Date.now()) {
+    const me = this.player(id);
+    me.seen = this.usedAt = now;
+    const host = this.players.find(p => p.id === this.hostId);
+    return {
+      code: this.code, v: this.v, round: this.round, phase: this.phase, pattern: this.pattern,
+      speed: this.speed, called: this.called, winners: this.winners,
+      host: host.name, isHost: me === host, hostAway: now - host.seen > HOST_AWAY_MS,
+      me: { name: me.name, card: me.card, marks: me.marks },
+      players: this.players.map(p => ({
+        name: p.name,
+        away: now - p.seen > AWAY_MS,
+        looking: this.called.some(n => p.card.includes(n) && !p.marks.includes(n)),
+      })),
+    };
+  }
+}
+
+module.exports = { Room, GameError, makeCard, hasWon, FREE };

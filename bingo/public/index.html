@@ -49,15 +49,35 @@ li.away{background:#dfe8e2}
 @keyframes pop{from{transform:scale(.5)}60%{transform:scale(1.1)}}
 #hint{font-size:20px;line-height:1.3;margin:0}
 #before{font-size:17px;margin:6px 0 0}
+#play{--over:290px}#play.caller{--over:418px}
 #card{background:#fff;border-radius:18px;padding:8px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:12px}
 #card div{text-align:center;font-size:26px;line-height:1.3;color:var(--dab)}
-#card button{aspect-ratio:1;width:100%;min-height:0;margin:0;padding:0;border:2px solid var(--line);border-radius:12px;font-size:clamp(30px,9vw,44px);line-height:1}
+#card button{height:max(46px,min(calc((min(100vw,560px) - 72px)/5),calc((100vh - var(--over))/5)));height:max(46px,min(calc((min(100vw,560px) - 72px)/5),calc((100svh - var(--over))/5)));width:100%;min-height:0;margin:0;padding:0;border:2px solid var(--line);border-radius:12px;font-size:clamp(30px,9vw,44px);line-height:1}
 #card button.ready{background:var(--sun);border:5px solid var(--ink);animation:glow 1.2s infinite alternate}
 @keyframes glow{to{background:#fff3b8}}
-#card button.done{background:radial-gradient(circle,var(--dab) 0 66%,#fff 67%);color:#fff}
+#card button.done{background:radial-gradient(circle closest-side,var(--dab) 0 93%,#fff 96%);color:#fff}
 #card button.free{font-size:clamp(14px,4vw,20px)}
+#card.pics>div{display:none}
+#card.pics button:not(.free),#card.pics button.free{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;position:relative;overflow:hidden}
+.pic{font-size:clamp(25px,min(8vw,5svh),46px);line-height:1;font-weight:400}
+svg.pic{width:1.15em;height:1.15em;display:block}
+#card small{font-size:clamp(11px,3vw,16px);line-height:1;letter-spacing:-.02em}
+#card.pics button.done:not(.free){background:#ffd3d4;border:4px solid var(--dab);color:var(--ink)}
+#card.pics button.done:not(.free)::after{content:"✓";position:absolute;top:0;right:0;background:var(--dab);color:#fff;font-size:17px;line-height:1;padding:3px 5px;border-radius:0 0 0 9px}
+#ball .pic{font-size:1.15em}
 #bingo{background:var(--sun);border-color:#fff;color:var(--ink);font-size:44px;min-height:96px}
 #still{font-size:18px}
+@media(max-height:760px){#ball{width:96px;height:96px}#ball span{font-size:40px}#ball b{font-size:19px}#play{--over:264px}#play.caller{--over:392px}}
+@media(min-width:680px){
+  /* Wide screens and unfolded phones: the ball on the left, the card on the right. */
+  main.playing{max-width:1000px}
+  #table{display:grid;grid-template-columns:minmax(200px,1fr) auto;gap:18px;align-items:start}
+  #play,#play.caller{--over:150px}
+  #call{flex-direction:column;align-items:flex-start}
+  #ball{width:150px;height:150px}#ball span{font-size:62px}#ball b{font-size:28px}
+  #card{--cell:max(46px,min(calc((100vw - 330px)/5),calc((100vh - var(--over))/5),120px));--cell:max(46px,min(calc((100vw - 330px)/5),calc((100svh - var(--over))/5),120px));grid-template-columns:repeat(5,var(--cell))}
+  #card button{height:var(--cell)}
+}
 details{background:#fff;border-radius:14px;margin-top:4px;padding:0 16px}
 summary{min-height:58px;line-height:58px;cursor:pointer}
 #win{position:fixed;inset:0;background:var(--dab);color:#fff;display:flex;overflow:auto;padding:20px}
@@ -107,7 +127,14 @@ summary{min-height:58px;line-height:58px;cursor:pointer}
   <path d="M48 57q27 9 54 0M37 89q38 11 77 0M26 121q49 12 98 0" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
   <g fill="#ffd76a"><path d="m75 2 5 10 11 2-8 8 2 11-10-5-10 5 2-11-8-8 11-2z"/><circle cx="62" cy="78" r="5"/><circle cx="98" cy="108" r="6"/><circle cx="80" cy="48" r="4"/></g>
   <g fill="#ff5a5f"><circle cx="88" cy="76" r="6"/><circle cx="50" cy="108" r="6"/><circle cx="66" cy="50" r="4"/></g><circle cx="75" cy="108" r="6" fill="#7cc8ff"/>
-</g></defs></svg>
+</g>
+<symbol id="p-robin" viewBox="0 0 64 64"><path d="M27 50v10M37 50v10M22 60h9M33 60h9" stroke="#7a4a24" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M50 26 63 20 54 40z" fill="#6b4423"/><ellipse cx="33" cy="32" rx="23" ry="21" fill="#8a5a30"/><ellipse cx="28" cy="40" rx="15" ry="12" fill="#f6ead8"/><ellipse cx="25" cy="28" rx="16" ry="14" fill="#e4431b"/><circle cx="25" cy="19" r="3.4" fill="#14301f"/><path d="M12 21 1 25l11 4z" fill="#f2a516"/><path d="M38 28q16 2 14 17-12 1-14-17z" fill="#6b4423"/></symbol>
+<symbol id="p-pudding" viewBox="0 0 64 64"><circle cx="32" cy="37" r="24" fill="#5b3319"/><g fill="#2b1509"><circle cx="20" cy="46" r="3"/><circle cx="33" cy="51" r="3"/><circle cx="46" cy="45" r="3"/></g><path d="M9 32Q13 13 32 13t23 19q-4 8-8 1-4 13-10 2-6 10-11 0-5 9-9-1-5 6-8-2z" fill="#fff8e6" stroke="#d9c79c" stroke-width="1.5"/><path d="M31 12Q18 13 15 4q13-3 16 8zM33 12q13 1 16-8-13-3-16 8z" fill="#1f8a4c"/><circle cx="32" cy="12" r="5" fill="#d8232a"/></symbol>
+<symbol id="p-bauble" viewBox="0 0 64 64"><path d="M32 2a5 5 0 0 1 0 9" fill="none" stroke="#b8860b" stroke-width="3"/><path d="M26 9h12v8H26z" fill="#e0a92e"/><circle cx="32" cy="38" r="23" fill="#2f6fd0"/><path d="M10 33h44v10H10z" fill="#ffd76a"/><circle cx="23" cy="26" r="5" fill="#a9ccff"/></symbol>
+<symbol id="p-cracker" viewBox="0 0 64 64"><g transform="rotate(-25 32 32)"><path d="M1 20 16 27v10L1 44l4-6-4-6 4-6zM63 20 48 27v10l15 7-4-6 4-6-4-6z" fill="#1f8a4c"/><rect x="15" y="21" width="34" height="22" rx="4" fill="#d8232a"/><path d="M15 21h5v22h-5zM44 21h5v22h-5z" fill="#ffd76a"/><path d="m32 25 2 5h5l-4 3 2 5-5-3-5 3 2-5-4-3h5z" fill="#ffd76a"/></g></symbol>
+<symbol id="p-stocking" viewBox="0 0 64 64"><path d="M20 14h24v24q0 5-5 9L25 58Q14 64 9 55t4-15l7-5z" fill="#d8232a"/><path d="M9 55q-3-7 4-15 9 4 9 19-9 4-13-4z" fill="#1f8a4c"/><rect x="16" y="4" width="32" height="13" rx="5" fill="#fff" stroke="#b9c8bf" stroke-width="2"/></symbol>
+<symbol id="p-cane" viewBox="0 0 64 64"><path d="M42 59V21a12 12 0 0 0-24 0v5" fill="none" stroke="#d8232a" stroke-width="13" stroke-linecap="round"/><path d="M42 59V21a12 12 0 0 0-24 0v5" fill="none" stroke="#fff" stroke-width="13" stroke-dasharray="7 9"/></symbol>
+</defs></svg>
 <div id="snow" aria-hidden="true"></div>
 <svg id="drift" viewBox="0 0 400 56" preserveAspectRatio="none" aria-hidden="true"><path d="M0 30Q70 0 150 26T290 22T400 28V56H0Z" fill="#c9e4d6"/></svg>
 <main>
@@ -146,6 +173,8 @@ summary{min-height:58px;line-height:58px;cursor:pointer}
     <div class="panel"><h2>Who is here</h2><ul id="who"></ul></div>
     <div id="hostLobby">
       <div class="panel">
+        <label for="game">Which bingo?</label>
+        <select id="game"><option value="numbers">Numbers</option><option value="pictures">Christmas pictures</option></select>
         <label for="pattern">To win you need</label>
         <select id="pattern"><option value="line">One line of five</option><option value="full">The whole card</option></select>
         <label for="speed">Calling the numbers</label>
@@ -158,6 +187,7 @@ summary{min-height:58px;line-height:58px;cursor:pointer}
   </section>
 
   <section id="play" hidden>
+    <div id="table"><div>
     <div id="call">
       <div id="ball" aria-hidden="true"><b></b><span></span></div>
       <div><p id="hint" role="status"></p><p id="before"></p></div>
@@ -167,7 +197,7 @@ summary{min-height:58px;line-height:58px;cursor:pointer}
       <button class="big" id="next">Next number</button>
       <p id="still"></p>
     </div>
-    <div id="card"></div>
+    </div><div id="card"></div></div>
     <p id="near" role="status" hidden></p>
     <button class="chat">Chat</button>
     <button id="sound"></button>
@@ -193,6 +223,7 @@ summary{min-height:58px;line-height:58px;cursor:pointer}
   <p id="score"></p>
   <p id="winWait"></p>
   <button id="again">Play again with new cards</button>
+  <button id="swap"></button>
   <button id="cont">Keep going for the whole card</button>
   <button class="chat">Chat</button>
 </div></div>
@@ -216,6 +247,31 @@ const store = {
   set(k, v) { try { v === null ? localStorage.removeItem('bingo-' + k) : localStorage.setItem('bingo-' + k, v); } catch {} },
 };
 const LETTERS = 'BINGO';
+const PICS = [['🎅', 'Santa'], ['🎄', 'Tree'], ['🎁', 'Present'], ['⛄', 'Snowman'], ['❄️', 'Snowflake'], ['⭐', 'Star'], ['🔔', 'Bell'], ['🕯️', 'Candle'], ['👼', 'Angel'], ['🦌', 'Reindeer'],
+  ['🐧', 'Penguin'], ['🧸', 'Teddy'], ['🧣', 'Scarf'], ['🧤', 'Gloves'], ['🎩', 'Top hat'], ['🦃', 'Turkey'], ['🥕', 'Carrot'], ['🥔', 'Potato'], ['🍷', 'Wine'], ['🥂', 'Fizz'],
+  ['🎂', 'Cake'], ['🍪', 'Biscuit'], ['🍫', 'Chocolate'], ['🍊', 'Orange'], ['🧀', 'Cheese'], ['☕', 'Tea'], ['⛪', 'Church'], ['🛷', 'Sledge'], ['🎿', 'Skis'], ['🏠', 'House'],
+  ['🌙', 'Moon'], ['🔥', 'Fire'], ['🧦', 'Socks'], ['👑', 'Crown'], ['📺', 'Telly'], ['🥁', 'Drum'], ['🎺', 'Trumpet'], ['✉️', 'Letter'], ['🚂', 'Train'],
+  ['#p-robin', 'Robin'], ['#p-pudding', 'Pudding'], ['#p-bauble', 'Bauble'], ['#p-cracker', 'Cracker'], ['#p-stocking', 'Stocking'], ['#p-cane', 'Candy cane']];
+const pics = () => s.game === 'pictures';
+const label = n => pics() ? PICS[n - 1][1] : String(n);
+function picture(n) {
+  const src = PICS[n - 1][0];
+  if (src[0] !== '#') { const e = document.createElement('span'); e.className = 'pic'; e.textContent = src; return e; }
+  const ns = 'http://www.w3.org/2000/svg', v = document.createElementNS(ns, 'svg'), u = document.createElementNS(ns, 'use');
+  v.setAttribute('class', 'pic'); u.setAttribute('href', src); v.append(u); return v;
+}
+// Redraw a square or the ball only when what it shows changes.
+function face(el, n, withName) {
+  const key = s.game + n;
+  if (el.dataset.key === key) return;
+  el.dataset.key = key;
+  if (!n) el.textContent = withName ? 'FREE' : '…';
+  else if (!pics()) el.textContent = n;
+  else {
+    el.replaceChildren(picture(n));
+    if (withName) { const t = document.createElement('small'); t.textContent = label(n); el.append(t); }
+  }
+}
 const letter = n => LETTERS[Math.floor((n - 1) / 15)];
 
 let code = null, id = null, s = null;
@@ -266,6 +322,7 @@ function goHome(msg) {
 }
 
 function home() {
+  document.querySelector('main').className = '';
   const linked = new URLSearchParams(location.search).get('g');
   $('name').value = $('name').value || store.get('name') || '';
   if (linked) $('code').value = linked;
@@ -324,7 +381,7 @@ function mark(n) {
 function tap(i) {
   const n = s.me.card[i];
   if (!n || marks.has(n)) return;
-  if (!s.called.includes(n)) { text('hint', `${n} has not been called yet.`); return; }
+  if (!s.called.includes(n)) { text('hint', `${label(n)} has not been called yet.`); return; }
   mark(n); draw();
 }
 
@@ -358,6 +415,7 @@ const names = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and
 function draw() {
   if (!s) return;
   const lobby = s.phase === 'lobby', won = s.phase === 'won', here = s.players.filter(p => !p.away);
+  document.querySelector('main').className = lobby ? '' : 'playing';
   show('home', false); show('lobby', lobby); show('play', !lobby);
   show('takeover', s.hostAway && !s.isHost);
   text('takeover', `${s.host} has gone. Tap here to be the caller`);
@@ -368,6 +426,7 @@ function draw() {
     text('showCode', s.code);
     show('invite', s.isHost); show('hostLobby', s.isHost); show('waitLobby', !s.isHost);
     text('waitLobby', `You are in! Nothing to do yet. ${s.host} will start the game.`);
+    if (document.activeElement !== $('game')) $('game').value = s.game;
     if (document.activeElement !== $('pattern')) $('pattern').value = s.pattern;
     const key = JSON.stringify(s.players.map(p => [p.name, p.away]));
     if ($('who').dataset.key !== key) {
@@ -383,33 +442,36 @@ function draw() {
   }
 
   const c = s.called[s.called.length - 1];
-  text2($('ball').children[0], c ? letter(c) : ''); text2($('ball').children[1], c ? String(c) : '…');
+  const noun = pics() ? 'picture' : 'number';
+  text2($('ball').children[0], c && !pics() ? letter(c) : ''); face($('ball').children[1], c || 0);
+  $('card').className = pics() ? 'pics' : ''; $('play').className = s.isHost && !s.speed ? 'caller' : '';
   const ready = s.me.card.filter(x => x && s.called.includes(x) && !marks.has(x));
   const bingo = s.phase === 'playing' && complete();
   text('hint', bingo ? 'You have it! Tap BINGO!'
-    : !c ? (s.isHost && !s.speed ? 'Tap “Next number” to begin.' : 'The first number is coming.')
-    : ready.length ? `Tap ${names(ready.map(String))} on your card.`
-    : s.me.card.includes(c) ? 'Well done! Wait for the next number.'
-    : `${c} is not on your card. Wait for the next number.`);
+    : !c ? (s.isHost && !s.speed ? `Tap “Next ${noun}” to begin.` : `The first ${noun} is coming.`)
+    : ready.length ? `Tap ${names(ready.map(label))} on your card.`
+    : s.me.card.includes(c) ? `Well done! Wait for the next ${noun}.`
+    : `${label(c)} is not on your card. Wait for the next ${noun}.`);
   const before = s.called.slice(-5, -1).reverse();
-  text('before', before.length ? 'Before: ' + before.join(', ') : s.pattern === 'full' ? 'Fill the whole card to win.' : 'Get five in a line to win.');
+  text('before', before.length ? 'Before: ' + before.map(label).join(', ') : s.pattern === 'full' ? 'Fill the whole card to win.' : 'Get five in a line to win.');
 
   squares.forEach((b, i) => {
     const n = s.me.card[i], done = !n || marks.has(n), hit = !done && s.called.includes(n);
-    text2(b, n ? String(n) : 'FREE');
+    face(b, n, true);
     const cls = (n ? '' : 'free ') + (done ? 'done' : hit ? 'ready' : '');
     if (b.className !== cls) b.className = cls;
-    b.setAttribute('aria-label', n ? `${letter(n)} ${n}${done ? ', marked' : hit ? ', called, tap to mark' : ''}` : 'Free square');
+    b.setAttribute('aria-label', n ? `${pics() ? '' : letter(n) + ' '}${label(n)}${done ? ', marked' : hit ? ', called, tap to mark' : ''}` : 'Free square');
   });
 
   show('bingo', bingo);
   const near = here.filter(p => p.close).map(p => p.name === s.me.name ? 'You' : p.name);
   show('near', near.length); text('near', `One to go! ${names(near)}`);
+  text('next', `Next ${noun}`);
   show('hostPlay', s.isHost && !s.speed); show('speedBox', s.isHost);
   const slow = here.filter(p => p.looking && p.name !== s.me.name).map(p => p.name);
   text('still', !c ? '' : slow.length ? `Still looking: ${names(slow)}` : 'Everyone else is ready.');
-  text('sound', sound ? 'Voice is on. Tap to turn off' : 'Tap to hear the numbers');
-  text('auto', auto ? 'Marking for you. Tap to stop' : 'Mark my numbers for me');
+  text('sound', sound ? 'Voice is on. Tap to turn off' : `Tap to hear the ${noun}s`);
+  text('auto', auto ? 'Marking for you. Tap to stop' : `Mark my ${noun}s for me`);
   text('code2', s.code);
 
   if (won && $('win').hidden) {
@@ -422,6 +484,7 @@ function draw() {
     text('winWait', s.isHost ? '' : `${s.host} will start the next game.`);
     text('forfeit', s.forfeit);
     text('score', 'Wins so far: ' + s.players.filter(p => p.wins).sort((a, b) => b.wins - a.wins).map(p => `${p.name} ${p.wins}`).join(', '));
+    text('swap', pics() ? 'Switch to number bingo' : 'Switch to picture bingo'); show('swap', s.isHost);
     show('again', s.isHost); show('cont', s.isHost && s.pattern === 'line');
   }
   show('win', won && !s.hostAway || won && s.isHost);
@@ -496,6 +559,7 @@ function callOut(n) {
   const digits = n > 9 ? ` ${String(n).split('').join(', ')}.` : '';
   // Opening line every third number, so the joke does not wear out.
   const intro = !short && s.called.length % 3 === 1 ? CHARACTERS[$('character').value][3] : '';
+  if (pics()) return `${intro}${label(n)}!` + (short ? '' : ` Who has the ${label(n)}?`);
   return `${intro}${letter(n)}, ${n}.` + (short ? '' : `${digits} ${CALLS[n - 1]}.`);
 }
 
@@ -599,6 +663,8 @@ for (let i = 0; i < 18; i++) {
 
 $('joinForm').onsubmit = e => { e.preventDefault(); enter('join'); };
 $('create').onclick = () => enter('new');
+$('game').onchange = e => act({ type: 'game', value: e.target.value });
+$('swap').onclick = () => act({ type: 'start', round: s.round, game: pics() ? 'numbers' : 'pictures' });
 $('pattern').onchange = e => act({ type: 'pattern', value: e.target.value });
 $('start').onclick = $('again').onclick = () => act({ type: 'start', round: s.round });
 $('cont').onclick = () => act({ type: 'continue' });

@@ -26,8 +26,16 @@ function shuffle(a) {
   return a;
 }
 
-// 25 squares, row by row. Columns hold 1-15, 16-30, 31-45, 46-60, 61-75.
-function makeCard() {
+const upTo = n => Array.from({ length: n }, (_, i) => i + 1);
+const PICTURES = 45; // names and drawings are in public/index.html
+
+// Pictures: any 24 of them. Numbers: 25 squares, row by row; columns hold 1-15, 16-30, 31-45, 46-60, 61-75.
+function makeCard(game = 'numbers') {
+  if (game === 'pictures') {
+    const pics = shuffle(upTo(PICTURES)).slice(0, 25);
+    pics[FREE] = 0;
+    return pics;
+  }
   const cols = [0, 1, 2, 3, 4].map(c =>
     shuffle(Array.from({ length: 15 }, (_, i) => c * 15 + i + 1)).slice(0, 5));
   const card = [];
@@ -71,7 +79,7 @@ const cleanName = n => String(n == null ? '' : n).replace(/\s+/g, ' ').trim().sl
 class Room {
   constructor(code, now = Date.now()) {
     Object.assign(this, {
-      code, v: 1, round: 0, phase: 'lobby', pattern: 'line', chosen: 'line', speed: 0,
+      code, v: 1, round: 0, phase: 'lobby', game: 'numbers', pattern: 'line', chosen: 'line', speed: 0,
       called: [], bag: [], players: [], hostId: null, winners: [], nextAt: 0, usedAt: now,
       chat: [], chatId: 0, forfeit: '',
     });
@@ -94,9 +102,9 @@ class Room {
       throw new GameError(`Someone called ${same.name} is already playing. Please add your last initial.`);
     }
     if (this.players.length >= MAX_PLAYERS) throw new GameError('This game is full.');
-    const p = { id: randomBytes(12).toString('hex'), name, card: makeCard(), marks: [], seen: now, wins: 0 };
+    const p = { id: randomBytes(12).toString('hex'), name, card: makeCard(this.game), marks: [], seen: now, wins: 0 };
     // Someone arriving late should not win the moment they sit down.
-    for (let i = 0; i < 300 && hasWon(p.card, this.called, this.pattern); i++) p.card = makeCard();
+    for (let i = 0; i < 300 && hasWon(p.card, this.called, this.pattern); i++) p.card = makeCard(this.game);
     this.players.push(p);
     if (!this.hostId) this.hostId = p.id;
     this.v++;
@@ -109,8 +117,8 @@ class Room {
     this.pattern = this.chosen; // undo "keep going for the whole card"
     this.called = [];
     this.winners = [];
-    this.bag = shuffle(Array.from({ length: 75 }, (_, i) => i + 1));
-    for (const p of this.players) { p.card = makeCard(); p.marks = []; }
+    this.bag = shuffle(upTo(this.game === 'pictures' ? PICTURES : 75));
+    for (const p of this.players) { p.card = makeCard(this.game); p.marks = []; }
     this.nextAt = now + 5000;
   }
 
@@ -169,7 +177,9 @@ class Room {
   hostAct(a, now) {
     switch (a.type) {
       case 'start':
-        if (a.round === this.round) this.start(now);
+        if (a.round !== this.round) break;
+        if (['numbers', 'pictures'].includes(a.game)) this.game = a.game;
+        this.start(now);
         break;
       case 'next':
         // "count" makes a double tap call one number, not two.
@@ -182,6 +192,10 @@ class Room {
           this.winners = [];
           this.nextAt = now + 5000;
         }
+        break;
+      case 'game':
+        if (this.phase !== 'lobby') throw new GameError('Please finish this game first.');
+        if (['numbers', 'pictures'].includes(a.value)) this.game = a.value;
         break;
       case 'pattern':
         if (this.phase === 'playing') throw new GameError('Please finish this game first.');
@@ -200,7 +214,7 @@ class Room {
     me.seen = this.usedAt = now;
     const host = this.players.find(p => p.id === this.hostId);
     return {
-      code: this.code, v: this.v, round: this.round, phase: this.phase, pattern: this.pattern,
+      code: this.code, v: this.v, round: this.round, phase: this.phase, game: this.game, pattern: this.pattern,
       speed: this.speed, called: this.called, winners: this.winners, forfeit: this.forfeit,
       host: host.name, isHost: me === host, hostAway: now - host.seen > HOST_AWAY_MS,
       me: { name: me.name, card: me.card, marks: me.marks },

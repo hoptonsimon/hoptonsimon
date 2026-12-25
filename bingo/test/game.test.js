@@ -34,6 +34,22 @@ test('spots who needs one more number', () => {
   assert.ok(!oneToGo(card, card, 'full'));
 });
 
+test('picture bingo plays with 45 pictures, and can switch back', () => {
+  const { r, a, b } = game();
+  r.phase = 'won';
+  r.act(a.id, { type: 'start', round: 1, game: 'pictures' }, 0);
+  for (const p of [a, b, r.join('Late', 0)]) {
+    assert.equal(new Set(p.card).size, 25);
+    assert.equal(p.card[12], 0);
+    assert.ok(p.card.every(n => n >= 0 && n <= 45));
+  }
+  for (let i = 0; i < 60; i++) r.act(a.id, { type: 'next', count: i }, 0);
+  assert.equal(new Set(r.called).size, 45);
+  assert.ok(hasWon(a.card, r.called, 'full'));
+  r.act(a.id, { type: 'start', round: 2, game: 'numbers' }, 0);
+  assert.equal(r.bag.length, 75);
+});
+
 function game() {
   const r = new Room('1234', 0);
   const a = r.join('Ann', 0), b = r.join('Bob', 0);

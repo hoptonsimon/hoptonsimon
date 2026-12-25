@@ -23,6 +23,7 @@ With [Node.js](https://nodejs.org) 18 or newer, run `node server.js` in this fol
 - Chat is mostly one tap: emojis float up the screen, messages pop up and vanish. Nothing is kept for more than five minutes.
 - If two people complete a line on the same number, they share the win.
 - An alert shows who has one number to go, wins are counted, and each win comes with a silly forfeit.
+- Two kinds: 75 numbers, or 45 Christmas pictures.
 - Refreshing or closing the browser keeps your card. If the caller disappears, someone else can take over.
 
 Games are kept in memory, so restarting the server ends any game in progress.

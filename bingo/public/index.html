@@ -3,64 +3,119 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Easy bingo</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23c2185b'/%3E%3Ccircle cx='16' cy='16' r='8' fill='white'/%3E%3C/svg%3E">
+<title>Christmas bingo</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23c4161c'/%3E%3Ccircle cx='16' cy='16' r='8' fill='white'/%3E%3C/svg%3E">
+<link rel="preload" href="/nunito.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-:root{--ink:#221436;--sun:#ffd23f;--dab:#c2185b;--go:#4a1d96;--line:#8b7fa0;color-scheme:light}
+@font-face{font-family:Nunito;src:url(/nunito.woff2) format("woff2");font-weight:200 1000;font-display:swap}
+:root{--ink:#14301f;--sun:#ffd76a;--dab:#c4161c;--go:#c4161c;--night:#0b4a2d;--line:#7d9a88;color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;min-height:100vh;background:var(--sun);color:var(--ink);font:700 20px/1.4 Verdana,"DejaVu Sans",Arial,sans-serif;touch-action:manipulation}
-main{max-width:560px;margin:0 auto;padding:14px 14px 40px}
-h1{font-size:46px;line-height:1.1;margin:12px 0 18px;text-align:center}
+body{margin:0;min-height:100vh;background:var(--night);color:#fff;font:700 21px/1.4 Nunito,system-ui,sans-serif;touch-action:manipulation}
+main{position:relative;max-width:560px;margin:0 auto;padding:6px 14px 90px}
+.panel,details,#card,li,input,select,button{color:var(--ink)}
+#lights{display:block;width:100%;height:40px;margin-bottom:4px}
+#lights circle{animation:twinkle 1.8s infinite alternate}#lights circle:nth-of-type(even){animation-delay:-1.8s}
+@keyframes twinkle{to{opacity:.55}}
+#snow{position:fixed;inset:0;background:linear-gradient(#07331f,#12633d);overflow:hidden;pointer-events:none}
+#snow i{position:absolute;top:-12px;border-radius:50%;background:#fff;opacity:.6;animation:fall linear infinite}
+@keyframes fall{to{transform:translate(30px,110vh)}}
+#drift{position:fixed;left:0;bottom:0;width:100%;height:56px;pointer-events:none}
+.tree{display:block;width:150px;margin:0 auto 10px}
+h1,h2,button,#ball,.code{font-weight:900}
+h1{font-size:52px;line-height:1.1;margin:12px 0 18px;text-align:center}
 h2{font-size:26px;line-height:1.2;margin:0 0 12px}
 p{margin:0 0 14px}
 label{display:block;margin-bottom:6px}
-input,button,select{font:inherit;color:inherit;width:100%;min-height:62px;border-radius:14px}
+input,button,select{font:inherit;color:var(--ink);width:100%;min-height:62px;border-radius:14px}
 input,select{border:3px solid var(--ink);background:#fff;padding:8px 14px;margin-bottom:16px;font-size:26px}
 select{font-size:20px}
 button{border:3px solid var(--ink);background:#fff;padding:10px 16px;cursor:pointer;margin-bottom:12px}
-button.big{background:var(--go);border-color:var(--go);color:#fff;font-size:26px;min-height:76px}
+button.big{background:var(--go);border-color:#fff;color:#fff;font-size:26px;min-height:76px}
 button:disabled{opacity:.55}
-button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:5px solid #0b62d6;outline-offset:3px}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:5px solid #58b4ff;outline-offset:3px}
 .panel{background:#fff;border-radius:20px;padding:20px;margin-bottom:16px}
 .code{font-size:64px;line-height:1.1;text-align:center;letter-spacing:.08em;margin-bottom:12px}
 ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
 li{background:var(--sun);border-radius:99px;padding:4px 16px;overflow-wrap:anywhere}
-li.away{background:#e6e2ec}
+li.away{background:#dfe8e2}
 #error,#net{background:#8c1010;color:#fff;border-radius:14px;padding:12px 16px;margin-bottom:12px}
 #call{display:flex;align-items:center;gap:16px;margin-bottom:10px}
-#ball{flex:none;width:122px;height:122px;border-radius:50%;background:radial-gradient(circle at 50% 50%,#fff 0 56%,var(--dab) 57%);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
-#ball b{font-size:22px}#ball span{font-size:42px}
+#ball{flex:none;width:122px;height:122px;border-radius:50%;background:radial-gradient(circle at 50% 50%,#fff 0 56%,var(--dab) 57%);color:var(--ink);position:relative;margin-top:16px;box-shadow:0 0 0 3px var(--sun);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+#ball::before{content:'';position:absolute;top:-17px;width:26px;height:15px;border-radius:5px 5px 0 0;background:var(--sun)}
+#ball b{font-size:24px}#ball span{font-size:50px}
 #ball.pop{animation:pop .5s}
 @keyframes pop{from{transform:scale(.5)}60%{transform:scale(1.1)}}
 #hint{font-size:20px;line-height:1.3;margin:0}
 #before{font-size:17px;margin:6px 0 0}
 #card{background:#fff;border-radius:18px;padding:8px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:12px}
 #card div{text-align:center;font-size:26px;line-height:1.3;color:var(--dab)}
-#card button{aspect-ratio:1;width:100%;min-height:0;margin:0;padding:0;border:2px solid var(--line);border-radius:12px;font-size:clamp(26px,8vw,38px);line-height:1}
+#card button{aspect-ratio:1;width:100%;min-height:0;margin:0;padding:0;border:2px solid var(--line);border-radius:12px;font-size:clamp(30px,9vw,44px);line-height:1}
 #card button.ready{background:var(--sun);border:5px solid var(--ink);animation:glow 1.2s infinite alternate}
 @keyframes glow{to{background:#fff3b8}}
 #card button.done{background:radial-gradient(circle,var(--dab) 0 66%,#fff 67%);color:#fff}
 #card button.free{font-size:clamp(14px,4vw,20px)}
-#bingo{background:var(--dab);border-color:var(--dab);color:#fff;font-size:44px;min-height:96px}
+#bingo{background:var(--sun);border-color:#fff;color:var(--ink);font-size:44px;min-height:96px}
 #still{font-size:18px}
 details{background:#fff;border-radius:14px;margin-top:4px;padding:0 16px}
 summary{min-height:58px;line-height:58px;cursor:pointer}
 #win{position:fixed;inset:0;background:var(--dab);color:#fff;display:flex;overflow:auto;padding:20px}
 #win>div{margin:auto;max-width:520px;width:100%;text-align:center}
 #win h2{font-size:clamp(38px,11vw,60px);overflow-wrap:anywhere}
-#win button{color:var(--ink);border-color:#fff}
-@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+#win button{border-color:#fff}
+#win>div{position:relative}
+#win .tree{width:min(210px,40vh);animation:sway 1.4s ease-in-out infinite alternate;transform-origin:50% 95%}
+@keyframes sway{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+#letters{display:flex;justify-content:center;gap:clamp(4px,1.5vw,10px);margin:0 0 18px}
+#letters span{flex:0 1 84px;aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:clamp(34px,11vw,56px);font-weight:1000;line-height:1;background:var(--sun);color:var(--ink);box-shadow:0 0 0 4px #fff;animation:hop .55s ease-out infinite alternate}
+#letters span:nth-child(even){background:#fff;color:var(--dab)}
+@keyframes hop{from{transform:translateY(8px)}to{transform:translateY(-16px)}}
+#cheer{font-size:26px}
+#confetti{position:fixed;inset:0;overflow:hidden;pointer-events:none}
+#confetti i{position:absolute;top:-30px;animation:confetti linear infinite}
+@keyframes confetti{to{transform:translate(40px,115vh) rotate(900deg)}}
+#sheet{position:fixed;inset:0;z-index:5;background:#04190fb3;display:flex;align-items:flex-end;justify-content:center}
+#sheet>div{background:#fff;color:var(--ink);width:100%;max-width:560px;max-height:88%;overflow:auto;border-radius:24px 24px 0 0;padding:16px}
+#sheet button{margin:0}
+#log{max-height:130px;overflow:auto;margin-bottom:12px;font-size:19px}
+#log p{margin:0 0 4px;overflow-wrap:anywhere}
+#emojis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:12px}
+#emojis button{font-size:36px;line-height:1;padding:0;border-color:var(--line)}
+#lines{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+#lines button{font-size:18px;line-height:1.2;padding:6px 8px;background:var(--sun)}
+#sayForm{display:flex;gap:8px;margin-bottom:12px}
+#sayForm input{flex:1;margin:0;font-size:20px}
+#sayForm button{flex:none;width:auto;background:var(--go);border-color:var(--go);color:#fff}
+#pops{position:fixed;z-index:6;left:12px;right:12px;bottom:14px;max-width:536px;margin:auto;pointer-events:none;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+#sheet:not([hidden])~#pops{display:none}
+#pops p{margin:0;max-width:92%;padding:8px 16px;border-radius:20px 20px 20px 4px;color:#fff;border:3px solid #fff;font-size:21px;line-height:1.25;overflow-wrap:anywhere;animation:popin .3s ease-out}
+#pops p b{display:block;font-size:16px}
+@keyframes popin{from{transform:scale(.3) translateY(40px)}70%{transform:scale(1.08)}}
+.float{position:fixed;z-index:6;bottom:0;pointer-events:none;text-align:center;font-size:84px;line-height:1;animation:floatup 3.6s ease-out forwards}
+.float b{display:table;margin:4px auto 0;font-size:18px;line-height:1.3;background:#fff;color:var(--ink);border-radius:99px;padding:2px 12px}
+@keyframes floatup{0%{transform:translateY(100px) scale(.4)}15%{transform:translateY(-12vh) scale(1.15) rotate(-8deg)}50%{transform:translateY(-38vh) rotate(8deg);opacity:1}100%{transform:translateY(-75vh) rotate(-8deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}.float{bottom:35vh}}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><g id="tree">
+  <path d="M66 118h18v26H66z" fill="#7a4a24"/>
+  <path d="M75 58 128 122Q75 134 22 122Z" fill="#1f8a4c"/><path d="M75 36 116 90Q75 101 34 90Z" fill="#27a05a"/><path d="M75 16 104 58Q75 67 46 58Z" fill="#35b56b"/>
+  <path d="M48 57q27 9 54 0M37 89q38 11 77 0M26 121q49 12 98 0" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+  <g fill="#ffd76a"><path d="m75 2 5 10 11 2-8 8 2 11-10-5-10 5 2-11-8-8 11-2z"/><circle cx="62" cy="78" r="5"/><circle cx="98" cy="108" r="6"/><circle cx="80" cy="48" r="4"/></g>
+  <g fill="#ff5a5f"><circle cx="88" cy="76" r="6"/><circle cx="50" cy="108" r="6"/><circle cx="66" cy="50" r="4"/></g><circle cx="75" cy="108" r="6" fill="#7cc8ff"/>
+</g></defs></svg>
+<div id="snow" aria-hidden="true"></div>
+<svg id="drift" viewBox="0 0 400 56" preserveAspectRatio="none" aria-hidden="true"><path d="M0 30Q70 0 150 26T290 22T400 28V56H0Z" fill="#c9e4d6"/></svg>
 <main>
+  <svg id="lights" viewBox="0 0 400 40" aria-hidden="true"><path d="M0 6q25 24 50 0q25 24 50 0q25 24 50 0q25 24 50 0q25 24 50 0q25 24 50 0q25 24 50 0q25 24 50 0" fill="none" stroke="#04190f" stroke-width="3"/><circle cx="25" cy="27" r="7" fill="#ff5a5f"/><circle cx="75" cy="27" r="7" fill="#ffd76a"/><circle cx="125" cy="27" r="7" fill="#7cc8ff"/><circle cx="175" cy="27" r="7" fill="#8be08b"/><circle cx="225" cy="27" r="7" fill="#ff5a5f"/><circle cx="275" cy="27" r="7" fill="#ffd76a"/><circle cx="325" cy="27" r="7" fill="#7cc8ff"/><circle cx="375" cy="27" r="7" fill="#8be08b"/></svg>
   <div id="net" role="status" hidden>Connecting again. Please wait…</div>
   <div id="error" role="alert" hidden></div>
 
   <section id="home" hidden>
-    <h1>Bingo</h1>
+    <svg class="tree" viewBox="0 0 150 150" aria-hidden="true"><use href="#tree"/></svg>
+    <h1>Christmas Bingo</h1>
     <form class="panel" id="joinForm">
       <label for="name">Your name</label>
       <input id="name" maxlength="16" autocomplete="given-name" autocapitalize="words">
@@ -97,6 +152,7 @@ summary{min-height:58px;line-height:58px;cursor:pointer}
       <button class="big" id="start">Everyone is here. Start!</button>
     </div>
     <p class="panel" id="waitLobby"></p>
+    <button class="chat">Chat</button>
   </section>
 
   <section id="play" hidden>
@@ -110,6 +166,7 @@ summary{min-height:58px;line-height:58px;cursor:pointer}
       <p id="still"></p>
     </div>
     <div id="card"></div>
+    <button class="chat">Chat</button>
     <button id="sound"></button>
     <button id="auto"></button>
     <details>
@@ -122,12 +179,25 @@ summary{min-height:58px;line-height:58px;cursor:pointer}
   <button id="takeover" hidden></button>
 </main>
 
-<div id="win" role="dialog" aria-modal="true" aria-labelledby="winner" hidden><div>
+<div id="win" role="dialog" aria-modal="true" aria-labelledby="winner" hidden><div id="confetti" aria-hidden="true" style="position:fixed;margin:0;max-width:none"></div><div>
+  <svg class="tree" viewBox="0 0 150 150" aria-hidden="true"><use href="#tree"/></svg>
+  <div id="letters" aria-hidden="true"></div>
   <h2 id="winner"></h2>
+  <p id="cheer"></p>
   <p id="winWait"></p>
   <button id="again">Play again with new cards</button>
   <button id="cont">Keep going for the whole card</button>
+  <button class="chat">Chat</button>
 </div></div>
+
+<div id="sheet" role="dialog" aria-modal="true" aria-label="Chat" hidden><div>
+  <div id="log" aria-live="polite"></div>
+  <div id="emojis"></div>
+  <div id="lines"></div>
+  <form id="sayForm"><input id="say" maxlength="80" autocomplete="off" placeholder="Or type here" aria-label="Your message"><button>Send</button></form>
+  <button id="closeChat">Close</button>
+</div></div>
+<div id="pops" aria-hidden="true"></div>
 
 <script>
 {
@@ -143,11 +213,12 @@ const letter = n => LETTERS[Math.floor((n - 1) / 15)];
 
 let code = null, id = null, s = null;
 let marks = new Set(), round = -1, spoken = 0, busy = false, errTimer;
+let lastMsg = 0;
 let auto = store.get('auto') === '1';
 let sound = null; // set on joining: on for the caller, off for others unless they chose
 
 document.querySelectorAll('.speed').forEach(el => {
-  for (const [v, t] of [[0, 'I tap for each number'], [30, 'By itself, very slow'], [20, 'By itself, slow'], [15, 'By itself, medium'], [10, 'By itself, quick']])
+  for (const [v, t] of [[0, 'I tap for each number'], [30, 'By itself, very slow'], [20, 'By itself, slow'], [10, 'By itself, medium'], [5, 'By itself, quick'], [3, 'By itself, very quick']])
     el.add(new Option(t, v));
   el.onchange = () => act({ type: 'speed', value: +el.value });
 });
@@ -180,7 +251,7 @@ async function api(route, body) {
 
 function goHome(msg) {
   if (code) store.set('id-' + code, null);
-  code = id = s = null; round = -1;
+  code = id = s = null; round = -1; show('sheet', false); $('log').replaceChildren(); $('log').dataset.key = '';
   store.set('last', null);
   history.replaceState(null, '', '/');
   home();
@@ -263,6 +334,7 @@ function apply(n) {
   s = n;
   if (s.round !== round) { round = s.round; marks = new Set(); spoken = first ? s.called.length : 0; }
   s.me.marks.forEach(x => marks.add(x));
+  chat(first);
   if (sound === null) { const v = store.get('sound'); sound = v ? v === '1' : s.isHost; }
   if (auto && s.phase === 'playing') s.called.filter(x => s.me.card.includes(x)).forEach(mark);
   if (s.called.length > spoken) {
@@ -332,12 +404,12 @@ function draw() {
   text('code2', s.code);
 
   if (won && $('win').hidden) {
-    const mine = s.winners.includes(s.me.name);
-    say(mine ? 'Bingo! You won!' : `Bingo! ${names(s.winners)} won.`);
+    celebrate(s.winners.includes(s.me.name));
   }
   if (won) {
     const list = s.winners.map(w => w === s.me.name ? 'You' : w);
-    text('winner', list.length === 1 && list[0] === 'You' ? 'BINGO! You won!' : `BINGO! ${names(list)} won!`);
+    text('winner', list.length === 1 && list[0] === 'You' ? 'You won!' : `${names(list)} won!`);
+    text('cheer', s.winners.includes(s.me.name) ? 'Hooray! Merry Christmas!' : 'Give them a big cheer!');
     text('winWait', s.isHost ? '' : `${s.host} will start the next game.`);
     show('again', s.isHost); show('cont', s.isHost && s.pattern === 'line');
   }
@@ -357,12 +429,104 @@ function say(t) {
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(t); u.rate = .8; speechSynthesis.speak(u);
 }
+
+// Jingle Bells, played as little bells. [note in semitones above C5, beats]
+const TUNE = [[4, 1], [4, 1], [4, 2], [4, 1], [4, 1], [4, 2], [4, 1], [7, 1], [0, 1.5], [2, .5], [4, 3]];
+let audio = null;
+function unlockAudio() {
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state !== 'running') audio.resume();
+  } catch {}
+}
+function jingle() {
+  if (!sound || !audio || audio.state !== 'running') return 0;
+  let t = audio.currentTime + .05;
+  const begin = t;
+  for (const [n, beats] of TUNE) {
+    for (const [mult, vol] of [[1, .22], [2, .09], [3, .04]]) {
+      const o = audio.createOscillator(), g = audio.createGain();
+      o.frequency.value = 523.25 * 2 ** (n / 12) * mult;
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + .7);
+      o.connect(g).connect(audio.destination); o.start(t); o.stop(t + .75);
+    }
+    t += beats * .23;
+  }
+  return (t - begin) * 1000;
+}
+
+function celebrate(mine) {
+  const cols = ['#ffd76a', '#fff', '#35b56b', '#7cc8ff', '#ff9aa0'];
+  $('letters').replaceChildren(...[...LETTERS].map((l, i) => {
+    const e = document.createElement('span'); e.textContent = l; e.style.animationDelay = `-${i * .22}s`; return e;
+  }));
+  $('confetti').replaceChildren(...Array.from({ length: mine ? 90 : 50 }, (_, i) => {
+    const e = document.createElement('i'), w = 8 + Math.random() * 9;
+    // Start spread down the screen so the party is already going.
+    e.style.cssText = `left:${Math.random() * 100}%;width:${w}px;height:${i % 3 ? w * 1.7 : w}px;background:${cols[i % 5]};border-radius:${i % 3 ? 2 : 50}${i % 3 ? 'px' : '%'};animation-duration:${3 + Math.random() * 4}s;animation-delay:-${Math.random() * 7}s`;
+    return e;
+  }));
+  if (mine && navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 500]);
+  if (window.speechSynthesis) speechSynthesis.cancel();
+  const words = mine ? 'Bingo! You won! Merry Christmas!' : `Bingo! ${names(s.winners)} won!`, r = round;
+  setTimeout(() => { if (s && s.phase === 'won' && round === r) say(words); }, jingle());
+}
+
+// Chat: one tap for an emoji or a ready-made line. Pops up on every screen, then vanishes.
+const EMOJIS = ['😂', '🎉', '❤️', '😱', '👏', '🎅', '😭', '🙈', '💨', '🍷'];
+const SAYINGS = ['I only need one!', 'Slow down!', 'Cheat!', 'Not again!', 'Any more sprouts?', 'Merry Christmas!'];
+const COLOURS = ['#a3123f', '#0b5fa5', '#7a3e00', '#6a2c91', '#0b6b5b', '#a03a00'];
+const colour = name => COLOURS[Math.max(0, s.players.findIndex(p => p.name === name)) % COLOURS.length];
+
+function chat(first) {
+  const key = s.chat.map(m => m.id).join();
+  if ($('log').dataset.key !== key) {
+    $('log').dataset.key = key;
+    $('log').replaceChildren(...s.chat.map(m => {
+      const p = document.createElement('p'), b = document.createElement('b');
+      b.textContent = m.name + ': '; b.style.color = colour(m.name); p.append(b, m.text); return p;
+    }));
+    $('log').scrollTop = 1e6;
+  }
+  for (const m of s.chat) if (m.id > lastMsg || first) { lastMsg = m.id; if (!first) popup(m); }
+  if (first && !s.chat.length) lastMsg = 0;
+}
+function popup(m) {
+  const b = document.createElement('b'); b.textContent = m.name;
+  if (EMOJIS.includes(m.text)) {
+    const f = document.createElement('div'); f.className = 'float'; f.setAttribute('aria-hidden', 'true');
+    f.style.left = 8 + Math.random() * 55 + '%'; f.append(m.text, b);
+    document.body.append(f); setTimeout(() => f.remove(), 3500);
+    return;
+  }
+  const p = document.createElement('p'); p.style.background = colour(m.name); p.append(b, m.text);
+  $('pops').append(p);
+  while ($('pops').children.length > 2) $('pops').firstChild.remove();
+  setTimeout(() => p.remove(), 6000);
+}
+function send(t) { if (!t.trim()) return; act({ type: 'say', text: t }); show('sheet', false); $('say').value = ''; $('say').blur(); }
+for (const [box, list] of [['emojis', EMOJIS], ['lines', SAYINGS]]) for (const t of list) {
+  const b = document.createElement('button'); b.textContent = t; b.onclick = () => send(t); $(box).append(b);
+}
+document.querySelectorAll('.chat').forEach(b => { b.onclick = () => { show('sheet', true); $('log').scrollTop = 1e6; }; });
+$('closeChat').onclick = () => show('sheet', false);
+$('sheet').onclick = e => { if (e.target === $('sheet')) show('sheet', false); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') show('sheet', false); });
+$('sayForm').onsubmit = e => { e.preventDefault(); send($('say').value); };
+
 let lock = null;
 async function keepAwake() {
   try { if (code && navigator.wakeLock && (!lock || lock.released)) lock = await navigator.wakeLock.request('screen'); } catch {}
 }
-document.addEventListener('click', () => { unlockVoice(); keepAwake(); });
+document.addEventListener('click', () => { unlockVoice(); unlockAudio(); keepAwake(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) keepAwake(); });
+
+// A little snow, behind everything and never in the way of a tap.
+for (let i = 0; i < 18; i++) {
+  const f = document.createElement('i'), d = 4 + i % 4 * 2, t = 14 + i % 5 * 3;
+  f.style.cssText = `left:${(i * 37) % 100}%;width:${d}px;height:${d}px;animation-duration:${t}s;animation-delay:-${(i * 5) % t}s`;
+  $('snow').append(f);
+}
 
 $('joinForm').onsubmit = e => { e.preventDefault(); enter('join'); };
 $('create').onclick = () => enter('new');
@@ -393,7 +557,7 @@ $('leave').onclick = e => {
 $('share').onclick = async () => {
   const url = location.origin + '/?g=' + code;
   if (navigator.share) {
-    try { await navigator.share({ title: 'Bingo', text: 'Come and play bingo! Tap this link:', url }); return; }
+    try { await navigator.share({ title: 'Christmas Bingo', text: 'Come and play Christmas bingo! Tap this link:', url }); return; }
     catch (e) { if (e.name === 'AbortError') return; }
   }
   $('link').value = url; show('link', true); $('link').select();

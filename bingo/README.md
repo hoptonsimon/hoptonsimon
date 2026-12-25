@@ -18,8 +18,9 @@ With [Node.js](https://nodejs.org) 18 or newer, run `node server.js` in this fol
 
 - One person starts the game and is the caller. They also get a card.
 - Called numbers glow on each card until tapped. There is no time limit.
-- The caller sees who is still looking, or can have numbers called automatically every 10 to 30 seconds.
+- The caller sees who is still looking, or can have numbers called automatically every 3 to 30 seconds.
 - Each player can turn on a voice, or have their numbers marked for them.
+- Chat is mostly one tap: emojis float up the screen, messages pop up and vanish. Nothing is kept for more than five minutes.
 - If two people complete a line on the same number, they share the win.
 - Refreshing or closing the browser keeps your card. If the caller disappears, someone else can take over.
 

@@ -8,6 +8,7 @@ const { randomInt } = require('crypto');
 const { Room, GameError } = require('./game');
 
 const PAGE = fs.readFileSync(path.join(__dirname, 'public', 'index.html'));
+const FONT = fs.readFileSync(path.join(__dirname, 'public', 'nunito.woff2'));
 const IDLE_MS = 6 * 60 * 60 * 1000;
 const MAX_ROOMS = 500;
 
@@ -66,6 +67,10 @@ function createServer() {
 
     if (req.method === 'GET') {
       if (route === '/') return send(200, 'text/html; charset=utf-8', PAGE);
+      if (route === '/nunito.woff2') {
+        res.writeHead(200, { 'Content-Type': 'font/woff2', 'Cache-Control': 'public, max-age=31536000' });
+        return res.end(FONT);
+      }
       if (route === '/healthz') return send(200, 'text/plain', 'ok');
       return send(404, 'text/plain', 'Not found');
     }

@@ -65,6 +65,21 @@ test('numbers call themselves when a speed is set, and stop on a win', () => {
   r.phase = 'won'; r.tick(99999); assert.equal(r.called.length, 1);
 });
 
+test('chat is trimmed, limited and vanishes', () => {
+  const { r, a, b } = game();
+  r.act(b.id, { type: 'say', text: '  hello   there ' + 'x'.repeat(200) }, 1000);
+  r.act(b.id, { type: 'say', text: 'too fast' }, 1100);
+  r.act(a.id, { type: 'say', text: '   ' }, 1000);
+  const seen = r.view(a.id, 2000).chat;
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0].name, 'Bob');
+  assert.equal(seen[0].text.length, 80);
+  assert.ok(seen[0].text.startsWith('hello there'));
+  for (let i = 1; i < 50; i++) r.act(b.id, { type: 'say', text: 'm' + i }, 2000 + i * 500);
+  assert.equal(r.chat.length, 30);
+  assert.equal(r.view(a.id, 400000).chat.length, 0);
+});
+
 test('a dropped player gets their card back; the calling can be taken over', () => {
   const { r, a, b } = game();
   assert.throws(() => r.join('ann', 1000), /already playing/);

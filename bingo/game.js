@@ -5,8 +5,9 @@ const { randomInt, randomBytes } = require('crypto');
 const FREE = 12; // middle square
 const AWAY_MS = 20000;
 const HOST_AWAY_MS = 30000;
+const CHAT_MS = 5 * 60 * 1000; // messages vanish after this
 const MAX_PLAYERS = 50;
-const SPEEDS = [0, 10, 15, 20, 30]; // seconds between numbers; 0 = the caller taps
+const SPEEDS = [0, 3, 5, 10, 20, 30]; // seconds between numbers; 0 = the caller taps
 
 const LINES = [];
 for (let i = 0; i < 5; i++) {
@@ -49,6 +50,7 @@ class Room {
     Object.assign(this, {
       code, v: 1, round: 0, phase: 'lobby', pattern: 'line', chosen: 'line', speed: 0,
       called: [], bag: [], players: [], hostId: null, winners: [], nextAt: 0, usedAt: now,
+      chat: [], chatId: 0,
     });
   }
 
@@ -110,6 +112,13 @@ class Room {
           p.marks.push(a.n);
         }
         break;
+      case 'say': {
+        const text = String(a.text == null ? '' : a.text).replace(/\s+/g, ' ').trim().slice(0, 80);
+        if (!text || now - (p.saidAt || -1e9) < 400) break;
+        p.saidAt = now;
+        this.chat = [...this.chat.slice(-29), { id: ++this.chatId, name: p.name, text, at: now }];
+        break;
+      }
       case 'bingo': {
         if (this.phase !== 'playing' || a.round !== this.round) break;
         if (!hasWon(p.card, p.marks, this.pattern)) throw new GameError('Not quite yet. Keep going!');
@@ -170,6 +179,7 @@ class Room {
       speed: this.speed, called: this.called, winners: this.winners,
       host: host.name, isHost: me === host, hostAway: now - host.seen > HOST_AWAY_MS,
       me: { name: me.name, card: me.card, marks: me.marks },
+      chat: this.chat.filter(m => now - m.at < CHAT_MS).map(({ id, name, text }) => ({ id, name, text })),
       players: this.players.map(p => ({
         name: p.name,
         away: now - p.seen > AWAY_MS,

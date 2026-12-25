@@ -72,6 +72,8 @@ summary{min-height:58px;line-height:58px;cursor:pointer}
 #letters span:nth-child(even){background:#fff;color:var(--dab)}
 @keyframes hop{from{transform:translateY(8px)}to{transform:translateY(-16px)}}
 #cheer{font-size:26px}
+#forfeit{background:#fff;color:var(--ink);border-radius:16px;padding:12px 16px}
+#near{background:var(--sun);color:var(--ink);border-radius:14px;padding:10px 16px;text-align:center}
 #confetti{position:fixed;inset:0;overflow:hidden;pointer-events:none}
 #confetti i{position:absolute;top:-30px;animation:confetti linear infinite}
 @keyframes confetti{to{transform:translate(40px,115vh) rotate(900deg)}}
@@ -166,12 +168,15 @@ summary{min-height:58px;line-height:58px;cursor:pointer}
       <p id="still"></p>
     </div>
     <div id="card"></div>
+    <p id="near" role="status" hidden></p>
     <button class="chat">Chat</button>
     <button id="sound"></button>
+    <div class="panel"><label for="character">Who calls the numbers?</label><select id="character" style="margin:0"></select></div>
     <button id="auto"></button>
     <details>
       <summary>More</summary>
       <div id="speedBox"><label for="speed2">Calling the numbers</label><select id="speed2" class="speed"></select></div>
+      <div id="voiceBox" hidden><label for="voice">Voice</label><select id="voice"></select></div>
       <p>Game number: <span id="code2"></span></p>
       <button id="leave">Leave this game</button>
     </details>
@@ -184,6 +189,8 @@ summary{min-height:58px;line-height:58px;cursor:pointer}
   <div id="letters" aria-hidden="true"></div>
   <h2 id="winner"></h2>
   <p id="cheer"></p>
+  <p id="forfeit"></p>
+  <p id="score"></p>
   <p id="winWait"></p>
   <button id="again">Play again with new cards</button>
   <button id="cont">Keep going for the whole card</button>
@@ -340,7 +347,7 @@ function apply(n) {
   if (s.called.length > spoken) {
     spoken = s.called.length;
     const c = s.called[spoken - 1];
-    say(`${letter(c)}. ${c}`);
+    say(callOut(c));
     $('ball').classList.remove('pop'); void $('ball').offsetWidth; $('ball').classList.add('pop');
   }
   draw();
@@ -396,6 +403,8 @@ function draw() {
   });
 
   show('bingo', bingo);
+  const near = here.filter(p => p.close).map(p => p.name === s.me.name ? 'You' : p.name);
+  show('near', near.length); text('near', `One to go! ${names(near)}`);
   show('hostPlay', s.isHost && !s.speed); show('speedBox', s.isHost);
   const slow = here.filter(p => p.looking && p.name !== s.me.name).map(p => p.name);
   text('still', !c ? '' : slow.length ? `Still looking: ${names(slow)}` : 'Everyone else is ready.');
@@ -411,6 +420,8 @@ function draw() {
     text('winner', list.length === 1 && list[0] === 'You' ? 'You won!' : `${names(list)} won!`);
     text('cheer', s.winners.includes(s.me.name) ? 'Hooray! Merry Christmas!' : 'Give them a big cheer!');
     text('winWait', s.isHost ? '' : `${s.host} will start the next game.`);
+    text('forfeit', s.forfeit);
+    text('score', 'Wins so far: ' + s.players.filter(p => p.wins).sort((a, b) => b.wins - a.wins).map(p => `${p.name} ${p.wins}`).join(', '));
     show('again', s.isHost); show('cont', s.isHost && s.pattern === 'line');
   }
   show('win', won && !s.hostAway || won && s.isHost);
@@ -424,10 +435,68 @@ function unlockVoice() {
   unlocked = true;
   const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u);
 }
+// Voices come from each device, so pick the nicest one it has. British first.
+let voices = [], speaking = null;
+// Characters are the same voice made higher, lower, faster or slower, with an opening line.
+const CHARACTERS = {
+  normal: ['Normal caller', 1, .95, '', 'Hello! Eyes down for bingo.'],
+  santa: ['Santa', .35, .85, 'Ho ho ho! ', 'Merry Christmas! Eyes down for bingo.'],
+  elf: ['Cheeky elf', 1.9, 1.2, 'Hee hee! ', 'I hid your presents!'],
+  grandad: ['Sleepy grandad', .6, .65, 'Ooh, err. ', 'Wake me up when it is dinner time.'],
+  sprout: ['Too much sherry', 1.35, .7, 'Hic! ', 'I have only had the one.'],
+  robot: ['Robot', .1, 1, 'Beep boop. ', 'I am your bingo robot.'],
+};
+for (const [k, c] of Object.entries(CHARACTERS)) $('character').add(new Option(c[0], k));
+$('character').value = CHARACTERS[store.get('character')] ? store.get('character') : 'normal';
+$('character').onchange = e => {
+  store.set('character', e.target.value);
+  if (!sound) { sound = true; store.set('sound', '1'); draw(); }
+  const c = CHARACTERS[e.target.value]; say(c[3] + c[4]);
+};
+function rate(v) {
+  const n = v.name + ' ' + v.voiceURI;
+  return (/natural|neural|premium|enhanced|siri/i.test(n) ? 8 : 0) + (/google/i.test(n) ? 4 : 0)
+    + (/en[-_]GB/i.test(v.lang) ? 5 : 0) + (/sonia|libby|serena|kate|martha|female/i.test(n) ? 1 : 0)
+    - (/espeak|compact|eloquence|albert|bad news|bells|boing|bubbles|cellos|fred|jester|organ|superstar|trinoids|whisper|wobble|zarvox/i.test(n) ? 20 : 0);
+}
+function loadVoices() {
+  voices = speechSynthesis.getVoices().filter(v => /^en\b|^en[-_]/i.test(v.lang)).sort((a, b) => rate(b) - rate(a));
+  $('voice').replaceChildren(new Option('Best voice for this phone', ''), ...voices.map(v => new Option(`${v.name} (${v.lang.replace('_', '-')})`, v.voiceURI)));
+  const saved = store.get('voice') || '';
+  $('voice').value = voices.some(v => v.voiceURI === saved) ? saved : '';
+  show('voiceBox', voices.length > 1);
+}
+if (window.speechSynthesis) {
+  loadVoices();
+  if (speechSynthesis.addEventListener) speechSynthesis.addEventListener('voiceschanged', loadVoices);
+}
 function say(t) {
   if (!sound || !window.speechSynthesis) return;
-  speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(t); u.rate = .8; speechSynthesis.speak(u);
+  if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
+  const u = speaking = new SpeechSynthesisUtterance(t); // kept, or some browsers stop halfway
+  const v = voices.find(x => x.voiceURI === $('voice').value) || voices[0];
+  if (v) u.voice = v;
+  u.lang = v ? v.lang.replace('_', '-') : 'en-GB';
+  [, u.pitch, u.rate] = CHARACTERS[$('character').value];
+  speechSynthesis.speak(u);
+}
+
+// The traditional caller's lines, 1 to 75.
+const CALLS = ["Kelly's eye", 'One little duck', 'Cup of tea', 'Knock at the door', 'Man alive', 'Half a dozen', 'Lucky seven', 'Garden gate', "Doctor's orders", 'Top of the shop',
+  'Legs eleven', 'One dozen', 'Unlucky for some', "Valentine's Day", 'Young and keen', 'Never been kissed', 'Dancing queen', 'Coming of age', 'Goodbye teens', 'One score',
+  'Key of the door', 'Two little ducks', "The Lord is my shepherd", 'Two dozen', 'Duck and dive', 'Pick and mix', 'Gateway to heaven', 'In a state', 'Rise and shine', 'Dirty Gertie',
+  'Get up and run', 'Buckle my shoe', 'Fish, chips and peas', 'Ask for more', 'Jump and jive', 'Three dozen', 'More than eleven', 'Christmas cake', 'Steps', 'Life begins',
+  'Time for fun', 'Winnie the Pooh', 'Down on your knees', 'Droopy drawers', 'Halfway there', 'Up to tricks', 'Four and seven', 'Four dozen', 'P C', 'Half a century',
+  'Tweak of the thumb', 'Weeks in a year', 'Here comes Herbie', 'Clean the floor', 'Snakes alive', "Shott's bus", 'Heinz varieties', 'Make them wait', 'Brighton line', 'Grandma is getting frisky',
+  "Baker's bun", 'Turn the screw', 'Tickle me', 'Almost retired', 'Old age pension', 'Clickety click', 'Stairway to heaven', 'Pick a mate', 'Anyway up', 'Three score and ten',
+  'Bang on the drum', 'Six dozen', 'Queen bee', 'Hit the floor', 'Strive and strive'];
+// "I, 16. One, six. Never been kissed." Just the number when the game is quick.
+function callOut(n) {
+  const short = s.speed && s.speed < 10;
+  const digits = n > 9 ? ` ${String(n).split('').join(', ')}.` : '';
+  // Opening line every third number, so the joke does not wear out.
+  const intro = !short && s.called.length % 3 === 1 ? CHARACTERS[$('character').value][3] : '';
+  return `${intro}${letter(n)}, ${n}.` + (short ? '' : `${digits} ${CALLS[n - 1]}.`);
 }
 
 // Jingle Bells, played as little bells. [note in semitones above C5, beats]
@@ -542,9 +611,14 @@ $('next').onclick = async () => {
 };
 $('sound').onclick = () => {
   sound = !sound; store.set('sound', sound ? '1' : '0');
-  if (sound) { const c = s.called[s.called.length - 1]; say(c ? `${letter(c)}. ${c}` : 'Voice is on.'); }
+  if (sound) { const c = s.called[s.called.length - 1]; say(c ? callOut(c) : 'Voice is on.'); }
   else if (window.speechSynthesis) speechSynthesis.cancel();
   draw();
+};
+$('voice').onchange = e => {
+  store.set('voice', e.target.value);
+  if (!sound) { sound = true; store.set('sound', '1'); draw(); }
+  say('Hello! Eyes down for bingo.');
 };
 $('auto').onclick = () => { auto = !auto; store.set('auto', auto ? '1' : '0'); apply(s); };
 $('leave').onclick = e => {

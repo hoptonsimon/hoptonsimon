@@ -43,6 +43,29 @@ function hasWon(card, numbers, pattern) {
   return LINES.some(l => l.every(ok));
 }
 
+// True when one more number would win.
+function oneToGo(card, numbers, pattern) {
+  const got = new Set(numbers);
+  const missing = squares => squares.filter(i => i !== FREE && !got.has(card[i])).length;
+  if (pattern === 'full') return missing(card.map((_, i) => i)) === 1;
+  return !hasWon(card, numbers, pattern) && LINES.some(l => missing(l) === 1);
+}
+
+const FORFEITS = [
+  'The winner chooses who makes the next cup of tea.',
+  'Everyone else sings one line of Jingle Bells.',
+  'The winner gets first pick of the chocolates.',
+  'The person who won least tells a cracker joke.',
+  'Everyone does their best Santa laugh. Ho ho ho!',
+  'The winner chooses the next thing on TV.',
+  'Everyone else gives the winner a round of applause.',
+  'The caller does their best reindeer impression.',
+  'Everyone says the best present they ever had.',
+  'The winner chooses who does the washing up.',
+  'Paper hats on, everyone!',
+  'The winner makes a speech. Ten seconds at most!',
+];
+
 const cleanName = n => String(n == null ? '' : n).replace(/\s+/g, ' ').trim().slice(0, 16);
 
 class Room {
@@ -50,7 +73,7 @@ class Room {
     Object.assign(this, {
       code, v: 1, round: 0, phase: 'lobby', pattern: 'line', chosen: 'line', speed: 0,
       called: [], bag: [], players: [], hostId: null, winners: [], nextAt: 0, usedAt: now,
-      chat: [], chatId: 0,
+      chat: [], chatId: 0, forfeit: '',
     });
   }
 
@@ -71,7 +94,7 @@ class Room {
       throw new GameError(`Someone called ${same.name} is already playing. Please add your last initial.`);
     }
     if (this.players.length >= MAX_PLAYERS) throw new GameError('This game is full.');
-    const p = { id: randomBytes(12).toString('hex'), name, card: makeCard(), marks: [], seen: now };
+    const p = { id: randomBytes(12).toString('hex'), name, card: makeCard(), marks: [], seen: now, wins: 0 };
     // Someone arriving late should not win the moment they sit down.
     for (let i = 0; i < 300 && hasWon(p.card, this.called, this.pattern); i++) p.card = makeCard();
     this.players.push(p);
@@ -125,6 +148,8 @@ class Room {
         // Anyone else who had it too shares the win, even if they were slower to tap.
         const others = this.players.filter(x => x !== p && hasWon(x.card, this.called, this.pattern));
         this.winners = [p, ...others].map(x => x.name);
+        for (const x of [p, ...others]) x.wins++;
+        this.forfeit = FORFEITS[randomInt(FORFEITS.length)];
         this.phase = 'won';
         break;
       }
@@ -176,17 +201,19 @@ class Room {
     const host = this.players.find(p => p.id === this.hostId);
     return {
       code: this.code, v: this.v, round: this.round, phase: this.phase, pattern: this.pattern,
-      speed: this.speed, called: this.called, winners: this.winners,
+      speed: this.speed, called: this.called, winners: this.winners, forfeit: this.forfeit,
       host: host.name, isHost: me === host, hostAway: now - host.seen > HOST_AWAY_MS,
       me: { name: me.name, card: me.card, marks: me.marks },
       chat: this.chat.filter(m => now - m.at < CHAT_MS).map(({ id, name, text }) => ({ id, name, text })),
       players: this.players.map(p => ({
         name: p.name,
         away: now - p.seen > AWAY_MS,
+        wins: p.wins,
+        close: this.phase === 'playing' && oneToGo(p.card, this.called, this.pattern),
         looking: this.called.some(n => p.card.includes(n) && !p.marks.includes(n)),
       })),
     };
   }
 }
 
-module.exports = { Room, GameError, makeCard, hasWon, FREE };
+module.exports = { Room, GameError, makeCard, hasWon, oneToGo, FREE };

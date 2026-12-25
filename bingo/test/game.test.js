@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert');
-const { Room, makeCard, hasWon } = require('../game');
+const { Room, makeCard, hasWon, oneToGo } = require('../game');
 const { createServer } = require('../server');
 
 test('cards have the right numbers in each column', () => {
@@ -23,6 +23,15 @@ test('lines, diagonals and full cards win', () => {
   assert.ok(!hasWon(card, card.slice(0, 4), 'line'));
   assert.ok(!hasWon(card, card.slice(0, 24), 'full'));
   assert.ok(hasWon(card, card, 'full'));
+});
+
+test('spots who needs one more number', () => {
+  const card = makeCard();
+  assert.ok(!oneToGo(card, card.slice(0, 3), 'line'));
+  assert.ok(oneToGo(card, card.slice(0, 4), 'line'));
+  assert.ok(!oneToGo(card, card.slice(0, 5), 'line'));
+  assert.ok(oneToGo(card, card.slice(0, 24), 'full'));
+  assert.ok(!oneToGo(card, card, 'full'));
 });
 
 function game() {
@@ -50,6 +59,8 @@ test('cannot mark uncalled numbers or claim early; ties are shared', () => {
   for (const n of r.called) r.act(a.id, { type: 'mark', n, round: 1 }, 0);
   r.act(a.id, { type: 'bingo', round: 1 }, 0);
   assert.deepEqual(r.winners, ['Ann', 'Bob']); // Bob had not tapped yet
+  assert.deepEqual([a.wins, b.wins], [1, 1]);
+  assert.ok(r.view(a.id, 0).forfeit);
   r.act(a.id, { type: 'continue' }, 0);
   assert.equal(r.phase, 'playing');
   assert.equal(r.pattern, 'full');

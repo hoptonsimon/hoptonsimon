@@ -206,7 +206,7 @@ summary{min-height:58px;line-height:58px;cursor:pointer}
     <details>
       <summary>More</summary>
       <div id="speedBox"><label for="speed2">Calling the numbers</label><select id="speed2" class="speed"></select></div>
-      <div id="voiceBox" hidden><label for="voice">Voice</label><select id="voice"></select></div>
+      <div id="voiceBox" hidden><label for="voice">Voice (if it sounds odd, try another)</label><select id="voice"></select></div>
       <p>Game number: <span id="code2"></span></p>
       <button id="leave">Leave this game</button>
     </details>
@@ -500,19 +500,16 @@ function unlockVoice() {
 }
 // Voices come from each device, so pick the nicest one it has. British first.
 let voices = [], speaking = null;
-// Characters are the same voice made higher, lower, faster or slower, with an opening line.
+// Santa and the elf are the same voice, only nudged: big changes sound broken on many phones.
 const CHARACTERS = {
-  normal: ['Normal caller', 1, .95, '', 'Hello! Eyes down for bingo.'],
-  santa: ['Santa', .35, .85, 'Ho ho ho! ', 'Merry Christmas! Eyes down for bingo.'],
-  elf: ['Cheeky elf', 1.9, 1.2, 'Hee hee! ', 'I hid your presents!'],
-  grandad: ['Sleepy grandad', .6, .65, 'Ooh, err. ', 'Wake me up when it is dinner time.'],
-  sprout: ['Too much sherry', 1.35, .7, 'Hic! ', 'I have only had the one.'],
-  robot: ['Robot', .1, 1, 'Beep boop. ', 'I am your bingo robot.'],
+  normal: ['Normal caller', 1, 1, '', 'Hello! Eyes down for bingo.'],
+  santa: ['Santa', .8, .92, 'Ho ho ho! ', 'Merry Christmas! Eyes down for bingo.'],
+  elf: ['Cheeky elf', 1.3, 1.05, '', 'I hid your presents! Eyes down for bingo.'],
 };
 for (const [k, c] of Object.entries(CHARACTERS)) $('character').add(new Option(c[0], k));
-$('character').value = CHARACTERS[store.get('character')] ? store.get('character') : 'normal';
+$('character').value = CHARACTERS[store.get('caller')] ? store.get('caller') : 'normal';
 $('character').onchange = e => {
-  store.set('character', e.target.value);
+  store.set('caller', e.target.value);
   if (!sound) { sound = true; store.set('sound', '1'); draw(); }
   const c = CHARACTERS[e.target.value]; say(c[3] + c[4]);
 };
@@ -520,6 +517,7 @@ function rate(v) {
   const n = v.name + ' ' + v.voiceURI;
   return (/natural|neural|premium|enhanced|siri/i.test(n) ? 8 : 0) + (/google/i.test(n) ? 4 : 0)
     + (/en[-_]GB/i.test(v.lang) ? 5 : 0) + (/sonia|libby|serena|kate|martha|female/i.test(n) ? 1 : 0)
+    + (v.default ? 3 : 0)
     - (/espeak|compact|eloquence|albert|bad news|bells|boing|bubbles|cellos|fred|jester|organ|superstar|trinoids|whisper|wobble|zarvox/i.test(n) ? 20 : 0);
 }
 function loadVoices() {
@@ -553,14 +551,13 @@ const CALLS = ["Kelly's eye", 'One little duck', 'Cup of tea', 'Knock at the doo
   'Tweak of the thumb', 'Weeks in a year', 'Here comes Herbie', 'Clean the floor', 'Snakes alive', "Shott's bus", 'Heinz varieties', 'Make them wait', 'Brighton line', 'Grandma is getting frisky',
   "Baker's bun", 'Turn the screw', 'Tickle me', 'Almost retired', 'Old age pension', 'Clickety click', 'Stairway to heaven', 'Pick a mate', 'Anyway up', 'Three score and ten',
   'Bang on the drum', 'Six dozen', 'Queen bee', 'Hit the floor', 'Strive and strive'];
-// "I, 16. One, six. Never been kissed." Just the number when the game is quick.
+// "I 16. Never been kissed." Just the number when the game is quick.
 function callOut(n) {
   const short = s.speed && s.speed < 10;
-  const digits = n > 9 ? ` ${String(n).split('').join(', ')}.` : '';
   // Opening line every third number, so the joke does not wear out.
   const intro = !short && s.called.length % 3 === 1 ? CHARACTERS[$('character').value][3] : '';
-  if (pics()) return `${intro}${label(n)}!` + (short ? '' : ` Who has the ${label(n)}?`);
-  return `${intro}${letter(n)}, ${n}.` + (short ? '' : `${digits} ${CALLS[n - 1]}.`);
+  if (pics()) return `${intro}${label(n)}.`;
+  return `${intro}${letter(n)} ${n}.` + (short ? '' : ` ${CALLS[n - 1]}.`);
 }
 
 // Jingle Bells, played as little bells. [note in semitones above C5, beats]
